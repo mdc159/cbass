@@ -20,6 +20,19 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Neon AI Gateway
+
+From the repository root, run `neon deploy` on the linked branch to sync the
+gateway credentials into `.env` (or `.env.local` if `.env` does not exist).
+Then list the branch's enabled models without making an inference request:
+
+```sh
+npm --prefix dashboard run neon:smoke -- --list
+```
+
+Omit `--list` to send one short prompt using the Neon AI SDK provider. The
+command uses AI Gateway credits and does not expose a public inference endpoint.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
