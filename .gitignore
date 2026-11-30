@@ -57,3 +57,4 @@ media/
 .mcp.json
 .neon
 node_modules/
+scripts/cbass-to-1password.sh
