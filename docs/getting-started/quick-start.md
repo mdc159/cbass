@@ -19,10 +19,11 @@ cd cbass
 ## Step 2: Create Environment File
 
 ```bash
-cp env.example .env
+# Local-only file (gitignored); do not overwrite an existing .env
+cp -n env.example .env.local
 ```
 
-Edit `.env` and set required variables:
+Edit `.env.local` and set required variables (see the [Supabase first-run checklist](../deployment/local-dev.md#supabase-first-run-checklist)):
 
 ```bash
 # Generate encryption keys (run these commands)
@@ -36,7 +37,7 @@ JWT_SECRET=another_key
 PG_META_CRYPTO_KEY=another_key
 ANON_KEY=see_supabase_docs
 SERVICE_ROLE_KEY=see_supabase_docs
-NEXT_PUBLIC_SUPABASE_URL=http://localhost:8000
+NEXT_PUBLIC_SUPABASE_URL=http://localhost:18000
 NEXT_PUBLIC_SUPABASE_ANON_KEY=same_as_ANON_KEY
 
 NEO4J_AUTH=neo4j/your_neo4j_password
@@ -46,7 +47,7 @@ NEO4J_AUTH=neo4j/your_neo4j_password
 
 **With NVIDIA GPU (Linux/WSL):**
 ```bash
-python start_services.py --profile gpu-nvidia --environment private --open-dashboard
+python start_services.py --profile gpu-nvidia --environment private --env-file .env.local --open-dashboard
 ```
 
 **Apple Silicon (M-series Mac):**
@@ -56,15 +57,15 @@ brew install ollama && brew services start ollama
 ollama pull qwen2.5:7b-instruct-q4_K_M && ollama pull nomic-embed-text
 
 # Then start CBass without Docker Ollama
-python start_services.py --profile none --environment private --open-dashboard
+python start_services.py --profile none --environment private --env-file .env.local --open-dashboard
 ```
 
 **CPU Only:**
 ```bash
-python start_services.py --profile cpu --environment private --open-dashboard
+python start_services.py --profile cpu --environment private --env-file .env.local --open-dashboard
 ```
 
-First startup takes 10-15 minutes to download images and models.
+First startup takes 10-15 minutes to download images and models. The first launch also clones the pinned upstream Supabase files (`self-hosted/v0.8.5`) and waits at each readiness gate (Supabase, then MinIO) before starting the remaining services.
 With `--open-dashboard`, your browser opens `http://localhost:3002` automatically when startup completes.
 
 ## Step 4: Access Services
@@ -74,14 +75,14 @@ With `--open-dashboard`, your browser opens `http://localhost:3002` automaticall
 | n8n | http://localhost:5678 |
 | Open WebUI | http://localhost:8080 |
 | Flowise | http://localhost:3001 |
-| Supabase | http://localhost:8000 |
+| Supabase | http://localhost:18000 |
 | Neo4j | http://localhost:7474 |
 
 ## Step 5: Create Accounts
 
 1. **n8n**: Go to http://localhost:5678, create admin account
 2. **Open WebUI**: Go to http://localhost:8080, sign up (first user = admin)
-3. **Supabase**: Login with `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD` from .env
+3. **Supabase**: Login with `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD` from .env.local
 
 ## What's Running?
 
@@ -98,18 +99,20 @@ After startup, you have:
 
 ## Common Commands
 
+Pass `--env-file .env.local` to any `docker compose` command so it interpolates the same variables the launcher used.
+
 ```bash
 # Check status
-docker compose -p localai ps
+docker compose -p localai --env-file .env.local ps
 
 # View logs
-docker compose -p localai logs -f n8n
+docker compose -p localai --env-file .env.local logs -f n8n
 
 # Stop all
-docker compose -p localai down
+docker compose -p localai --env-file .env.local down
 
 # Restart a service
-docker compose -p localai restart n8n
+docker compose -p localai --env-file .env.local restart n8n
 ```
 
 ## Next Steps

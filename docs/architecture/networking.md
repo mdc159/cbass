@@ -20,7 +20,7 @@ Services communicate using container names as hostnames:
 | flowise | http://flowise:3001 |
 | open-webui | http://open-webui:8080 |
 | searxng | http://searxng:8080 |
-| kong | http://kong:8000 |
+| api-gw (Envoy gateway) | http://kong:8000 — `kong` and `envoy` are network aliases of `api-gw`, so `http://api-gw:8000` and `http://envoy:8000` resolve too |
 
 ## Port Reference
 
@@ -37,36 +37,42 @@ Services communicate using container names as hostnames:
 |------|---------|----------|---------|
 | 3000 | Dashboard, Langfuse, Studio | HTTP | Multiple services share |
 | 3001 | Flowise | HTTP | AI builder |
-| 5432 | PostgreSQL | TCP | Database |
+| 5432 | PostgreSQL | TCP | Database (`db` container; host session pooler uses 15432) |
 | 5678 | n8n | HTTP | Workflow engine |
 | 6333 | Qdrant | HTTP | Vector DB REST |
 | 6334 | Qdrant | gRPC | Vector DB gRPC |
-| 6379 | Redis | TCP | Cache |
-| 6543 | Supavisor | TCP | Connection pooler |
+| 6379 | Redis | TCP | Cache (internal only, no host binding) |
+| 6543 | Supavisor | TCP | Connection pooler, transaction mode |
 | 6901 | Kali | HTTPS | VNC/noVNC |
 | 7474 | Neo4j | HTTP | Browser UI |
 | 7687 | Neo4j | Bolt | Graph queries |
-| 8000 | Kong | HTTP | Supabase gateway |
+| 8000 | Supabase gateway | HTTP | Envoy `api-gw` with `kong`/`envoy` aliases |
 | 8080 | Open WebUI, SearXNG | HTTP | Multiple services |
 | 8123 | ClickHouse | HTTP | Analytics |
-| 9000 | MinIO, Updater, ClickHouse | HTTP | Multiple services |
+| 9000 | MinIO, Updater, ClickHouse | HTTP | Multiple services (MinIO host port is 9010) |
 | 11434 | Ollama | HTTP | LLM API |
 
 ### Local Development Ports (Private Mode)
 
-In private mode, services expose ports directly:
+In private mode, services expose loopback ports directly. Supabase defaults to 18000 (gateway/Studio), 15432 (Supavisor session), and 6543 (Supavisor transaction); Caddy and Redis publish no host ports, so host 8000, 5432, and 6379 stay free for other stacks such as Honcho.
 
 | Service | Local URL |
 |---------|-----------|
 | n8n | http://localhost:5678 |
 | Open WebUI | http://localhost:8080 |
 | Flowise | http://localhost:3001 |
-| Supabase | http://localhost:8000 |
+| Supabase | http://localhost:18000 |
+| Supavisor (session) | postgresql://postgres:PASSWORD@localhost:15432/postgres |
+| Supavisor (transaction) | localhost:6543 |
 | Neo4j | http://localhost:7474 |
 | Langfuse | http://localhost:3000 |
 | SearXNG | http://localhost:8081 |
 | Qdrant | http://localhost:6333 |
+| MinIO S3 API | http://localhost:9010 |
+| MinIO Console | http://localhost:9011 |
 | Ollama | http://localhost:11434 |
+
+The Supabase host ports come from `CBASS_SUPABASE_HTTP_PORT`, `CBASS_SUPABASE_DB_PORT`, and `CBASS_SUPABASE_POOLER_PORT`; changing the gateway port also requires matching `SUPABASE_PUBLIC_URL`, `API_EXTERNAL_URL`, and `NEXT_PUBLIC_SUPABASE_URL`.
 
 ## Subdomain Routing (Production)
 
@@ -78,7 +84,7 @@ Caddy routes based on hostname:
 | n8n.cbass.space | n8n | 5678 |
 | openwebui.cbass.space | open-webui | 8080 |
 | flowise.cbass.space | flowise | 3001 |
-| supabase.cbass.space | kong | 8000 |
+| supabase.cbass.space | kong (Envoy `api-gw` alias) | 8000 |
 | langfuse.cbass.space | langfuse-web | 3000 |
 | neo4j.cbass.space | neo4j | 7474 |
 | searxng.cbass.space | searxng | 8080 |

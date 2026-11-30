@@ -1,6 +1,6 @@
 # Supabase - Database & Auth Platform
 
-**URL**: http://localhost:8000 (local) / https://supabase.cbass.space (remote) | **Container**: kong (gateway) | **Port**: 8000
+**URL**: http://localhost:18000 (local) / https://supabase.cbass.space (remote) | **Container**: `api-gw` (Envoy gateway, `kong` alias) | **Port**: 8000 (container), 18000 (local host)
 
 ## Overview
 
@@ -11,16 +11,18 @@ Supabase provides PostgreSQL database with pgvector extension for embeddings, au
 | Environment | URL |
 |-------------|-----|
 | Production | https://supabase.cbass.space |
-| Local | http://localhost:8000 |
+| Local | http://localhost:18000 |
 
 ### Dashboard Auth Target
 
 The CBass dashboard (`http://localhost:3002`) uses `NEXT_PUBLIC_SUPABASE_URL` for auth/API calls.
 
-- If `NEXT_PUBLIC_SUPABASE_URL=http://localhost:8000`, dashboard login uses local Supabase.
+- If `NEXT_PUBLIC_SUPABASE_URL=http://localhost:18000`, dashboard login uses local Supabase.
 - If `NEXT_PUBLIC_SUPABASE_URL=https://supabase.cbass.space`, dashboard login uses remote Supabase.
 
 ## First-Time Setup
+
+On a fresh CBass checkout, complete the [Supabase first-run checklist](../deployment/local-dev.md#supabase-first-run-checklist) before opening Studio.
 
 1. Navigate to Supabase Studio URL
 2. Login with credentials from `.env`:
@@ -33,14 +35,14 @@ Supabase runs as multiple containers:
 
 | Container | Port | Purpose |
 |-----------|------|---------|
-| kong | 8000, 8443 | API Gateway |
-| db | 5432 | PostgreSQL database |
+| api-gw | 8000 | Envoy API gateway (`kong`/`envoy` aliases; container `supabase-envoy`) |
+| db | 5432 | PostgreSQL database (container `supabase-db`; not published to the host) |
 | auth | 9999 | Authentication (GoTrue) |
 | rest | 3000 | REST API (PostgREST) |
 | realtime | 4000 | WebSocket subscriptions |
-| storage | 5000 | File storage |
-| studio | 3000 | Dashboard UI |
-| pooler | 6543 | Connection pooler |
+| storage | 5000 | File storage (file backend) |
+| studio | 3000 | Dashboard UI, reached through the gateway |
+| supavisor | 5432 session / 6543 transaction | Connection pooler (host 15432/6543 in private mode) |
 
 ## Common Tasks
 
@@ -89,14 +91,23 @@ LIMIT 5;
 |---------|----------------|
 | n8n | Postgres credential, host: `db`, port: 5432 |
 | Flowise | PostgreSQL connection string |
-| Direct | `postgresql://postgres:PASSWORD@db:5432/postgres` |
+| Direct (in Docker network) | `postgresql://postgres:PASSWORD@db:5432/postgres` |
+| Direct (from Docker host) | `postgresql://postgres:PASSWORD@localhost:15432/postgres` (session pooler; use port 6543 for transaction mode) |
 
 **Important**: Use container name `db`, not `localhost`.
 
 ## Connection String
 
+Inside the Docker network:
+
 ```
 postgresql://postgres:YOUR_POSTGRES_PASSWORD@db:5432/postgres
+```
+
+From the Docker host in private mode, connect through Supavisor instead — session mode on port 15432, transaction mode on 6543:
+
+```
+postgresql://postgres:YOUR_POSTGRES_PASSWORD@localhost:15432/postgres
 ```
 
 **Warning**: `POSTGRES_PASSWORD` cannot contain `@` character.
@@ -120,11 +131,11 @@ python3 start_services.py --profile cpu
 **Solution**:
 - Verify no `@` in `POSTGRES_PASSWORD`
 - Check containers: `docker compose -p localai ps`
-- View logs: `docker compose -p localai logs kong`
+- View logs: `docker compose -p localai logs api-gw`
 
 ### Problem: Files not found
 **Solution**:
-Delete and re-clone supabase:
+Delete and re-clone supabase (re-clones the pinned `self-hosted/v0.8.5` files):
 ```bash
 rm -rf supabase/
 python3 start_services.py --profile cpu
@@ -146,7 +157,7 @@ python3 start_services.py --profile cpu
 
 ```bash
 # List tables (requires API key)
-curl "http://localhost:8000/rest/v1/" \
+curl "http://localhost:18000/rest/v1/" \
   -H "apikey: YOUR_ANON_KEY" \
   -H "Authorization: Bearer YOUR_ANON_KEY"
 ```
@@ -157,7 +168,7 @@ curl "http://localhost:8000/rest/v1/" \
 import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
-  'http://localhost:8000',
+  'http://localhost:18000',
   'YOUR_ANON_KEY'
 )
 
@@ -194,11 +205,14 @@ JWT_SECRET=                # For auth tokens
 PG_META_CRYPTO_KEY=        # Metadata crypto key (can match JWT_SECRET)
 ANON_KEY=                  # Public API key
 SERVICE_ROLE_KEY=          # Admin API key
+REALTIME_DB_ENC_KEY=       # Realtime encryption key (generate randomly)
 NEXT_PUBLIC_SUPABASE_URL=  # Dashboard Supabase target URL
 NEXT_PUBLIC_SUPABASE_ANON_KEY=  # Match ANON_KEY
 DASHBOARD_USERNAME=        # Studio login
 DASHBOARD_PASSWORD=        # Studio password
 ```
+
+`env.example` also includes the five storage fields (`GLOBAL_S3_BUCKET`, `REGION`, `STORAGE_TENANT_ID`, `S3_PROTOCOL_ACCESS_KEY_ID`, `S3_PROTOCOL_ACCESS_KEY_SECRET`) for the file backend, and the private-mode loopback ports `CBASS_SUPABASE_HTTP_PORT` (18000), `CBASS_SUPABASE_DB_PORT` (15432), and `CBASS_SUPABASE_POOLER_PORT` (6543). Changing the gateway port requires matching `SUPABASE_PUBLIC_URL`, `API_EXTERNAL_URL`, and `NEXT_PUBLIC_SUPABASE_URL`.
 
 ## Resources
 

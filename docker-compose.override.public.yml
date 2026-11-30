@@ -1,12 +1,9 @@
 services:
-  analytics:
-    ports: !reset null
-
-  kong:
-    ports: !reset null
+  api-gw:
+    ports: !reset []
 
   supavisor:
-    ports: !reset null
+    ports: !reset []
 
   dashboard:
     build:

@@ -2,32 +2,30 @@
 """
 start_services.py
 
-This script starts the Supabase stack first, waits for it to initialize, and then starts
-the local AI stack. Both stacks use the same Docker Compose project name ("localai")
-so they appear together in Docker Desktop.
+This script starts the local AI stack in phases: Supabase first (waited for
+readiness), then MinIO (waited for readiness), then everything else. All phases
+use one effective Docker Compose model: the root docker-compose.yml (which
+includes the Supabase overlay) plus the selected private/public root overlay,
+with the same project name ("localai") and the same selected env file. The
+Supabase checkout is a sparse clone pinned to the "self-hosted/v0.8.5" tag
+when first cloned; existing checkouts are never pulled or re-pinned.
 """
 
 import os
 import subprocess
 import shutil
-import time
 import argparse
 import platform
 import sys
 import webbrowser
 
-def run_command(cmd, cwd=None, retries=1, retry_delay=3):
-    """Run a shell command and print it with optional retries."""
-    print("Running:", " ".join(cmd))
-    for attempt in range(1, retries + 1):
-        try:
-            subprocess.run(cmd, cwd=cwd, check=True)
-            return
-        except subprocess.CalledProcessError:
-            if attempt >= retries:
-                raise
-            print(f"Command failed (attempt {attempt}/{retries}), retrying in {retry_delay}s...")
-            time.sleep(retry_delay)
+# Official Supabase tag used for fresh sparse clones of supabase/docker.
+# Existing checkouts are left at whatever version they hold.
+SUPABASE_REF = "self-hosted/v0.8.5"
+
+def run_command(cmd):
+    print("Running:", " ".join(cmd), flush=True)
+    subprocess.run(cmd, check=True)
 
 def preflight_checks(env_file):
     """Verify prerequisites before starting the stack."""
@@ -69,7 +67,6 @@ def preflight_checks(env_file):
     key_ports = {
         5678: "n8n",
         8080: "Open WebUI",
-        8000: "Supabase (Kong)",
         3000: "Langfuse",
         3001: "Flowise",
     }
@@ -98,64 +95,50 @@ def preflight_checks(env_file):
     print("✓ Preflight checks passed")
 
 def clone_supabase_repo():
-    """Clone the Supabase repository using sparse checkout if not already present."""
+    """Fetch the supported Supabase layout without modifying existing checkouts."""
     if not os.path.exists("supabase"):
-        print("Cloning the Supabase repository...")
         run_command([
-            "git", "clone", "--filter=blob:none", "--no-checkout",
-            "https://github.com/supabase/supabase.git"
+            "git", "clone", "--filter=blob:none", "--no-checkout", "--depth", "1",
+            "--branch", SUPABASE_REF, "https://github.com/supabase/supabase.git",
         ])
-        os.chdir("supabase")
-        run_command(["git", "sparse-checkout", "init", "--cone"])
-        run_command(["git", "sparse-checkout", "set", "docker"])
-        run_command(["git", "checkout", "master"])
-        os.chdir("..")
-    else:
-        print("Supabase repository already exists, updating...")
-        os.chdir("supabase")
-        # GitHub can intermittently return 5xx; retry pull a few times.
-        run_command(["git", "pull"], retries=3, retry_delay=5)
-        os.chdir("..")
+        run_command(["git", "-C", "supabase", "sparse-checkout", "set", "docker"])
+        run_command(["git", "-C", "supabase", "checkout", SUPABASE_REF])
+    if not os.path.isfile("supabase/docker/docker-compose.yml"):
+        raise RuntimeError("Supabase checkout is missing docker/docker-compose.yml")
 
-def prepare_supabase_env(env_file):
-    """Copy env file to .env in supabase/docker."""
-    env_path = os.path.join("supabase", "docker", ".env")
-    print(f"Copying {env_file} to {env_path}...")
-    shutil.copyfile(env_file, env_path)
+def get_supabase_services(env_file):
+    """List Supabase services from its standalone compose file (no containers touched)."""
+    cmd = ["docker", "compose", "--env-file", env_file,
+           "-f", os.path.join("supabase", "docker", "docker-compose.yml"),
+           "config", "--services"]
+    print("Running:", " ".join(cmd))
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(
+            "Could not list Supabase services from "
+            "supabase/docker/docker-compose.yml: "
+            + (result.stderr.strip() or result.stdout.strip())
+        )
+    services = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    if not services:
+        raise RuntimeError("No Supabase services found in supabase/docker/docker-compose.yml")
+    return services
 
-def stop_existing_containers(profile=None, env_file=".env"):
-    print("Stopping and removing existing containers for the unified project 'localai'...")
+def start_stack(profile, environment, env_file, wait_timeout):
+    """Use one Compose model so later phases do not recreate ready services."""
     cmd = ["docker", "compose", "-p", "localai", "--env-file", env_file]
-    if profile and profile != "none":
+    if profile != "none":
         cmd.extend(["--profile", profile])
-    cmd.extend(["-f", "docker-compose.yml", "down"])
-    run_command(cmd)
+    cmd.extend(["-f", "docker-compose.yml", "-f", f"docker-compose.override.{environment}.yml"])
 
-def start_supabase(environment=None, env_file=".env"):
-    """Start the Supabase services (using its compose file)."""
-    print("Starting Supabase services...")
-    cmd = ["docker", "compose", "-p", "localai", "--env-file", env_file,
-           "-f", "supabase/docker/docker-compose.yml"]
-    if environment == "public":
-        cmd.extend(["-f", "docker-compose.override.public.supabase.yml"])
-    elif environment == "private":
-        cmd.extend(["-f", "docker-compose.override.private.supabase.yml"])
-    cmd.extend(["up", "-d"])
-    run_command(cmd)
-
-def start_local_ai(profile=None, environment=None, env_file=".env"):
-    """Start the local AI services (using its compose file)."""
-    print("Starting local AI services...")
-    cmd = ["docker", "compose", "-p", "localai", "--env-file", env_file]
-    if profile and profile != "none":
-        cmd.extend(["--profile", profile])
-    cmd.extend(["-f", "docker-compose.yml"])
-    if environment == "private":
-        cmd.extend(["-f", "docker-compose.override.private.yml"])
-    elif environment == "public":
-        cmd.extend(["-f", "docker-compose.override.public.yml"])
-    cmd.extend(["up", "-d"])
-    run_command(cmd)
+    services = get_supabase_services(env_file)
+    wait_cmd = [*cmd, "up", "-d", "--wait", "--wait-timeout", str(wait_timeout)]
+    print("Starting Supabase and waiting for readiness...", flush=True)
+    run_command([*wait_cmd, *services])
+    print("Starting MinIO and waiting for readiness...", flush=True)
+    run_command([*wait_cmd, "minio"])
+    print("Starting the remaining local AI services...", flush=True)
+    run_command([*cmd, "up", "-d"])
 
 def generate_searxng_secret_key():
     """Generate a secret key for SearXNG based on the current platform."""
@@ -305,11 +288,15 @@ def main():
                       help='Environment to use for Docker Compose (default: private)')
     parser.add_argument('--env-file', default='.env',
                       help='Path to environment file (default: .env)')
+    parser.add_argument('--wait-timeout', type=int, default=300,
+                        help='Seconds to wait per readiness phase (Supabase and MinIO; default: 300)')
     parser.add_argument('--open-dashboard', action='store_true',
                       help='Open dashboard in your default browser after startup')
     parser.add_argument('--dashboard-url', default='http://localhost:3002',
                       help='Dashboard URL to open when using --open-dashboard (default: http://localhost:3002)')
     args = parser.parse_args()
+    if args.wait_timeout <= 0:
+        parser.error('--wait-timeout must be greater than zero')
 
     env_file = args.env_file
 
@@ -317,23 +304,12 @@ def main():
     preflight_checks(env_file)
 
     clone_supabase_repo()
-    prepare_supabase_env(env_file)
 
     # Generate SearXNG secret key and check docker-compose.yml
     generate_searxng_secret_key()
     check_and_fix_docker_compose_for_searxng()
 
-    stop_existing_containers(args.profile, env_file)
-
-    # Start Supabase first
-    start_supabase(args.environment, env_file)
-
-    # Give Supabase some time to initialize
-    print("Waiting for Supabase to initialize...")
-    time.sleep(10)
-
-    # Then start the local AI services
-    start_local_ai(args.profile, args.environment, env_file)
+    start_stack(args.profile, args.environment, env_file, args.wait_timeout)
 
     if args.open_dashboard:
         print(f"Opening dashboard: {args.dashboard_url}")

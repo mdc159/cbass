@@ -47,7 +47,7 @@ graph TB
     end
 
     subgraph Data Layer
-        Supabase[Supabase Kong :8000]
+        Supabase[Supabase Gateway :8000]
         Qdrant[Qdrant :6333]
         Neo4j[Neo4j :7474]
     end
@@ -126,7 +126,7 @@ sequenceDiagram
 
 | Service | Container | Internal Port | Purpose |
 |---------|-----------|---------------|---------|
-| **Supabase Kong** | kong | 8000 | API Gateway |
+| **Supabase Gateway** | api-gw (`kong` alias) | 8000 | Envoy API gateway |
 | **Supabase DB** | db | 5432 | PostgreSQL + pgvector |
 | **Qdrant** | qdrant | 6333, 6334 | Vector database (HTTP/gRPC) |
 | **Neo4j** | neo4j | 7474, 7687 | Graph database (Browser/Bolt) |
@@ -154,13 +154,13 @@ sequenceDiagram
 
 | Service | Container | Internal Port | Purpose |
 |---------|-----------|---------------|---------|
-| **Kong** | kong | 8000, 8443 | API Gateway |
+| **Gateway** | api-gw (Envoy; `kong`/`envoy` aliases) | 8000 | API gateway (container `supabase-envoy`) |
 | **GoTrue** | auth | 9999 | Authentication |
 | **PostgREST** | rest | 3000 | REST API |
 | **Realtime** | realtime | 4000 | WebSocket subscriptions |
-| **Storage** | storage | 5000 | File storage |
-| **Studio** | studio | 3000 | Dashboard UI |
-| **Supavisor** | pooler | 6543 | Connection pooler |
+| **Storage** | storage | 5000 | File storage (file backend) |
+| **Studio** | studio | 3000 | Dashboard UI, reached through the gateway |
+| **Supavisor** | supavisor | 5432 session / 6543 transaction | Connection pooler (host 15432/6543 in private mode) |
 
 ---
 
@@ -172,21 +172,23 @@ sequenceDiagram
 | 443 | Caddy | HTTPS | Main entry point |
 | 3000 | Dashboard / Langfuse / Studio | HTTP | Multiple services share port internally |
 | 3001 | Flowise | HTTP | Visual AI builder |
-| 5432 | PostgreSQL | TCP | Database |
+| 5432 | PostgreSQL | TCP | Database (`db` container; host session pooler 15432) |
 | 5678 | n8n | HTTP | Workflow engine |
 | 6333 | Qdrant | HTTP | Vector DB REST API |
 | 6334 | Qdrant | gRPC | Vector DB gRPC |
-| 6379 | Redis/Valkey | TCP | Cache |
-| 6543 | Supavisor | TCP | Connection pooler |
+| 6379 | Redis/Valkey | TCP | Cache (internal only, no host binding) |
+| 6543 | Supavisor | TCP | Connection pooler, transaction mode |
 | 6901 | Kali | HTTPS | VNC/noVNC (KasmWeb) |
 | 7474 | Neo4j | HTTP | Browser UI |
 | 7687 | Neo4j | Bolt | Graph queries |
-| 8000 | Kong | HTTP | Supabase API Gateway |
+| 8000 | Supabase Gateway | HTTP | Envoy `api-gw` (`kong`/`envoy` aliases); host 18000 locally |
 | 8080 | Open WebUI / SearXNG | HTTP | Multiple services share port internally |
 | 8123 | ClickHouse | HTTP | Analytics queries |
-| 9000 | MinIO / Updater / ClickHouse | HTTP | Multiple services share port internally |
-| 9001 | MinIO Console | HTTP | S3 management UI |
+| 9000 | MinIO / Updater / ClickHouse | HTTP | Multiple services share port internally (MinIO host port 9010) |
+| 9001 | MinIO Console | HTTP | S3 management UI (host 9011) |
 | 11434 | Ollama | HTTP | LLM API |
+| 15432 | Supavisor | TCP | Connection pooler, session mode (host, private mode) |
+| 18000 | Supabase Gateway / Studio | HTTP | Gateway and Studio host binding (private mode, `CBASS_SUPABASE_HTTP_PORT`) |
 
 ---
 
@@ -199,7 +201,7 @@ sequenceDiagram
 | `n8n.cbass.space` | n8n | 5678 |
 | `openwebui.cbass.space` | open-webui | 8080 |
 | `flowise.cbass.space` | flowise | 3001 |
-| `supabase.cbass.space` | kong | 8000 |
+| `supabase.cbass.space` | kong (Envoy `api-gw` alias) | 8000 |
 | `langfuse.cbass.space` | langfuse-web | 3000 |
 | `neo4j.cbass.space` | neo4j | 7474 |
 | `searxng.cbass.space` | searxng | 8080 |
@@ -216,7 +218,7 @@ sequenceDiagram
 | Kali service | Running | In docker-compose.yml | KasmWeb desktop |
 | Updater service | Running | In docker-compose.yml | Container updates |
 | `.env` | Production secrets | Use `env.example` | Never committed |
-| `supabase/` | Cloned at runtime | Auto-cloned on first run | Sparse checkout |
+| `supabase/` | Pinned checkout (`self-hosted/v0.8.5`) | Cloned on first run, never auto-updated | Sparse checkout |
 | `node_modules/` | Built in container | gitignored | |
 | `searxng/` | Generated config | Auto-generated | Created on first run |
 
@@ -237,17 +239,19 @@ sequenceDiagram
 git clone https://github.com/mdc159/cbass.git
 cd cbass
 
-# Create environment file
-cp env.example .env
+# Create a local-only environment file (gitignored; do not overwrite .env)
+cp -n env.example .env.local
 
-# Edit .env with your secrets (see Environment Variables section)
+# Edit .env.local with your secrets (see Environment Variables section)
 
 # Start with NVIDIA GPU
-python start_services.py --profile gpu-nvidia --environment private --open-dashboard
+python start_services.py --profile gpu-nvidia --environment private --env-file .env.local --open-dashboard
 
 # Or start with CPU only
-python start_services.py --profile cpu --environment private --open-dashboard
+python start_services.py --profile cpu --environment private --env-file .env.local --open-dashboard
 ```
+
+`.env.local` is uncommitted and recommended for local runs only; keep `.env` for the shared or VPS-synced configuration. On a fresh checkout the launcher clones the pinned upstream Supabase files (`self-hosted/v0.8.5`) and waits at each readiness gate (Supabase, then MinIO) before starting the remaining services.
 
 ### Access Services
 
@@ -258,7 +262,7 @@ After startup, access services at:
 | n8n | http://localhost:5678 |
 | Open WebUI | http://localhost:8080 |
 | Flowise | http://localhost:3001 |
-| Supabase Studio | http://localhost:8000 |
+| Supabase Studio | http://localhost:18000 |
 | Neo4j Browser | http://localhost:7474 |
 | Langfuse | http://localhost:3000 |
 
@@ -287,10 +291,11 @@ JWT_SECRET=
 PG_META_CRYPTO_KEY=        # Reuse JWT_SECRET value if desired
 ANON_KEY=
 SERVICE_ROLE_KEY=
+REALTIME_DB_ENC_KEY=       # Generate randomly
 DASHBOARD_USERNAME=
 DASHBOARD_PASSWORD=
 POOLER_TENANT_ID=
-NEXT_PUBLIC_SUPABASE_URL=  # e.g. http://localhost:8000
+NEXT_PUBLIC_SUPABASE_URL=  # e.g. http://localhost:18000
 NEXT_PUBLIC_SUPABASE_ANON_KEY=  # same value as ANON_KEY
 
 # Neo4j
@@ -330,6 +335,20 @@ FLOWISE_PASSWORD=
 SEARXNG_UWSGI_WORKERS=4
 SEARXNG_UWSGI_THREADS=4
 
+# Supabase Storage: five file-backend fields (keep `stub` for the first three)
+GLOBAL_S3_BUCKET=stub
+REGION=stub
+STORAGE_TENANT_ID=stub
+S3_PROTOCOL_ACCESS_KEY_ID=        # generate new credentials
+S3_PROTOCOL_ACCESS_KEY_SECRET=    # generate new credentials
+
+# Supabase loopback ports (private mode); changing the gateway port
+# also requires matching SUPABASE_PUBLIC_URL, API_EXTERNAL_URL,
+# and NEXT_PUBLIC_SUPABASE_URL
+CBASS_SUPABASE_HTTP_PORT=18000
+CBASS_SUPABASE_DB_PORT=15432
+CBASS_SUPABASE_POOLER_PORT=6543
+
 # Google OAuth for Supabase
 ENABLE_GOOGLE_SIGNUP=true
 GOOGLE_CLIENT_ID=
@@ -340,7 +359,7 @@ GOOGLE_CLIENT_SECRET=
 
 The dashboard auth/API target is controlled by `NEXT_PUBLIC_SUPABASE_URL`.
 
-- Local development: `NEXT_PUBLIC_SUPABASE_URL=http://localhost:8000`
+- Local development: `NEXT_PUBLIC_SUPABASE_URL=http://localhost:18000`
 - Remote deployment: `NEXT_PUBLIC_SUPABASE_URL=https://supabase.yourdomain.com`
 
 If this points to a remote URL, `http://localhost:3002` will authenticate against that remote Supabase, not your local container.
@@ -376,7 +395,7 @@ CBass/
 ├── flowise/                    # Flowise tools & chatflows
 ├── neo4j/                      # Neo4j data/logs/plugins
 ├── searxng/                    # SearXNG config (generated)
-├── supabase/                   # Auto-cloned on first run
+├── supabase/                   # Pinned upstream checkout (self-hosted/v0.8.5)
 └── shared/                     # Shared files accessible from n8n
 ```
 
@@ -406,47 +425,50 @@ CBass/
 |------|---------|----------|
 | `--open-dashboard` | off | Opens dashboard in your default browser after startup |
 | `--dashboard-url <url>` | `http://localhost:3002` | URL used when `--open-dashboard` is enabled |
+| `--wait-timeout <seconds>` | `300` | Readiness timeout for each of Supabase and MinIO; the launcher stops if either wait fails |
 
 ### Examples
 
 ```bash
 # Local development with NVIDIA GPU
-python start_services.py --profile gpu-nvidia --environment private --open-dashboard
+python start_services.py --profile gpu-nvidia --environment private --env-file .env.local --open-dashboard
 
 # Production deployment
 python start_services.py --profile gpu-nvidia --environment public
 
 # CPU-only development
-python start_services.py --profile cpu
+python start_services.py --profile cpu --env-file .env.local
 
 # Use external API (no local Ollama)
-python start_services.py --profile none
+python start_services.py --profile none --env-file .env.local
 
 # Open a custom dashboard URL after startup
-python start_services.py --profile none --environment private --open-dashboard --dashboard-url http://localhost:3002
+python start_services.py --profile none --environment private --env-file .env.local --open-dashboard --dashboard-url http://localhost:3002
 ```
 
 ---
 
 ## Common Operations
 
+When the stack was started with `--env-file .env.local`, pass the same flag to `docker compose` commands so they interpolate identical variables.
+
 ```bash
 # Check service status
-docker compose -p localai ps
+docker compose -p localai --env-file .env.local ps
 
 # View logs for a service
-docker compose -p localai logs -f n8n
-docker compose -p localai logs -f open-webui
+docker compose -p localai --env-file .env.local logs -f n8n
+docker compose -p localai --env-file .env.local logs -f open-webui
 
 # Restart a specific service
-docker compose -p localai restart n8n
+docker compose -p localai --env-file .env.local restart n8n
 
 # Stop all services
-docker compose -p localai down
+docker compose -p localai --env-file .env.local down
 
 # Update all containers
-docker compose -p localai -f docker-compose.yml --profile <your-profile> pull
-python start_services.py --profile <your-profile>
+docker compose -p localai --env-file .env.local -f docker-compose.yml --profile <your-profile> pull
+python start_services.py --profile <your-profile> --env-file .env.local
 ```
 
 ---

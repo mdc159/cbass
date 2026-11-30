@@ -167,8 +167,8 @@ Supabase is auto-cloned into `supabase/` and uses its own compose file. Key cont
 
 ### External exposure by environment
 
-- Private mode (`--environment private`): services are bound to `127.0.0.1` ports via `docker-compose.override.private.yml` for local access, plus Caddy 80/443.
-- Public mode (`--environment public`): only Caddy 80/443 should be exposed. Supabase port bindings are removed via `docker-compose.override.public.supabase.yml`.
+- Private mode (`--environment private`): the private overrides publish loopback ports. Caddy and Redis do not publish host ports.
+- Public mode (`--environment public`): `docker-compose.override.public.yml` removes Supabase's host bindings so requests go through Caddy.
 - Production domain routing: hostnames like `N8N_HOSTNAME`, `WEBUI_HOSTNAME`, etc are proxied by Caddy to internal services.
 
 ## Swim Lane: Chat Request Through the System

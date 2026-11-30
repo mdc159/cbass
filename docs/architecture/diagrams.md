@@ -1,271 +1,181 @@
 # Architecture Diagrams
 
-Visual representations of CBass architecture. Each diagram is also available as an editable FigJam board (links below).
+These diagrams describe the checked-in Docker Compose stack, not the state of a live deployment. The Mermaid diagrams are maintained here; the FigJam links point to earlier editable copies.
 
 ## 1. System Overview
 
 **[Open in FigJam](https://www.figma.com/online-whiteboard/create-diagram/abb94d8c-9106-4f76-9cab-8aaabfc378c6?utm_source=other&utm_content=edit_in_figjam)**
 
-All services grouped by purpose: AI/Chat, Automation/Observability, Data, and Infrastructure.
+CBass runs as the `localai` Compose project. Solid arrows show connections configured by the stack; dotted arrows require application or workflow setup.
 
 ```mermaid
-graph LR
-    subgraph Internet["Internet"]
-        User["User Browser"]
+flowchart LR
+    Browser["Browser"] --> Entry["Caddy or loopback port"]
+
+    subgraph Stack["Docker Compose: localai"]
+        Dashboard["Next.js dashboard"]
+        WebUI["Open WebUI"]
+        N8N["n8n"]
+        Flowise["Flowise"]
+        Gateway["Supabase API gateway"]
+        SupabaseDB[("Supabase Postgres: db")]
+        Qdrant[("Qdrant")]
+        Neo4j[("Neo4j")]
+        Langfuse["Langfuse web"]
+        Utilities["SearXNG and Kali"]
     end
 
-    subgraph VPS["VPS: sebastian (191.101.0.164)"]
-        subgraph Proxy["Reverse Proxy"]
-            Caddy["Caddy :80/:443 Auto-TLS"]
-        end
-
-        subgraph AI["AI & Chat"]
-            OpenWebUI["Open WebUI :8080"]
-            Ollama["Ollama :11434"]
-            Flowise["Flowise :3001"]
-        end
-
-        subgraph Automation["Automation & Observability"]
-            N8N["n8n :5678"]
-            Langfuse["Langfuse :3000"]
-            SearXNG["SearXNG :8081"]
-        end
-
-        subgraph Data["Data Layer"]
-            Supabase["Supabase (Postgres + pgvector) :8000"]
-            Qdrant["Qdrant :6333"]
-            Neo4j["Neo4j :7474"]
-            ClickHouse["ClickHouse"]
-            MinIO["MinIO (S3) :9000"]
-            Redis["Redis"]
-        end
-
-        subgraph Infra["Infrastructure"]
-            Dashboard["Dashboard :3002"]
-            Updater["Updater Webhook :9000"]
-            Kali["Kali Desktop :6901"]
-        end
-    end
-
-    User -->|"*.cbass.space"| Caddy
-    Caddy --> OpenWebUI
-    Caddy --> N8N
-    Caddy --> Flowise
-    Caddy --> Dashboard
-    Caddy --> Langfuse
-    Caddy --> Supabase
-    Caddy --> Neo4j
-    Caddy --> SearXNG
-    Caddy --> Kali
-
-    OpenWebUI --> Ollama
-    N8N --> Ollama
-    Flowise --> Ollama
-    N8N --> Supabase
-    N8N --> Qdrant
-    Langfuse --> ClickHouse
-    Langfuse --> MinIO
-    Langfuse --> Redis
+    Entry --> Dashboard & WebUI & N8N & Flowise & Gateway & Neo4j & Langfuse & Utilities
+    Dashboard -->|"Auth via configured Supabase URL"| Gateway
+    N8N -->|"Application database"| SupabaseDB
+    WebUI -->|"Configured Ollama endpoint"| Ollama["Ollama: container or host"]
+    WebUI -.->|"Optional Python pipe"| N8N
+    N8N -.->|"Workflow model nodes"| Ollama
+    N8N -.->|"Workflow retrieval nodes"| Qdrant
+    Flowise -.->|"Chatflow model nodes"| Ollama
 ```
 
 ## 2. Network and Routing
 
 **[Open in FigJam](https://www.figma.com/online-whiteboard/create-diagram/94d4e52b-cd6c-4bc3-8b53-ff454169d240?utm_source=other&utm_content=edit_in_figjam)**
 
-Public mode routes through Caddy with auto-TLS. Private mode binds directly to localhost ports.
+Public clients use Caddy hostnames. Private clients use loopback ports from the Compose overrides; that mode also removes Caddy's host port bindings and publishes no Redis port, leaving host 8000, 5432, and 6379 to other stacks such as Honcho. Host ports and container ports can differ.
 
 ```mermaid
-graph LR
-    subgraph Public["Public Mode (VPS)"]
-        DNS["*.cbass.space DNS"]
-        CaddyPub["Caddy :80/:443"]
-        DNS -->|"HTTPS"| CaddyPub
-        CaddyPub -->|"cbass.space"| Dash1["Dashboard :3000"]
-        CaddyPub -->|"n8n.cbass.space"| N8N1["n8n :5678"]
-        CaddyPub -->|"openwebui.cbass.space"| OW1["Open WebUI :8080"]
-        CaddyPub -->|"flowise.cbass.space"| FL1["Flowise :3001"]
-        CaddyPub -->|"supabase.cbass.space"| SB1["Kong :8000"]
-        CaddyPub -->|"langfuse.cbass.space"| LF1["Langfuse :3000"]
-        CaddyPub -->|"neo4j.cbass.space"| NJ1["Neo4j :7474"]
-        CaddyPub -->|"searxng.cbass.space"| SX1["SearXNG :8080"]
-        CaddyPub -->|"kali.cbass.space"| KL1["Kali :6901"]
+flowchart LR
+    subgraph Public["Public mode"]
+        External["Browser"]
+        Caddy["Caddy: host TCP 80 and 443"]
+        External -->|"HTTP or HTTPS"| Caddy
+        Caddy -->|"cbass.space"| PublicDash["dashboard:3000"]
+        Caddy -->|"supabase.cbass.space"| PublicDB["kong:8000"]
+        Caddy -->|"Other configured service hostnames"| PublicApps["Proxied service ports"]
+        Caddy -->|"www.cbass.space"| Redirect["Redirect to cbass.space"]
     end
 
-    subgraph Private["Private Mode (macOS)"]
-        Browser["localhost"]
-        Browser -->|":3002"| Dash2["Dashboard"]
-        Browser -->|":5678"| N8N2["n8n"]
-        Browser -->|":8080"| OW2["Open WebUI"]
-        Browser -->|":3001"| FL2["Flowise"]
-        Browser -->|":8000"| SB2["Supabase"]
-        Browser -->|":3000"| LF2["Langfuse"]
-        Browser -->|":7474"| NJ2["Neo4j"]
-        Browser -->|":8081"| SX2["SearXNG"]
+    subgraph Private["Private mode: selected loopback bindings"]
+        Local["Browser on Docker host"]
+        Local -->|"127.0.0.1:3002"| PrivateDash["dashboard:3000"]
+        Local -->|"127.0.0.1:8081"| PrivateSearch["searxng:8080"]
+        Local -->|"127.0.0.1:6901 over HTTPS"| PrivateKali["kali:6901"]
+        Local -->|"127.0.0.1:18000 (CBASS_SUPABASE_HTTP_PORT)"| PrivateDB["Supabase gateway api-gw:8000"]
+        Local -->|"127.0.0.1:15432 session / 6543 transaction"| PrivatePooler["Supavisor"]
     end
 ```
 
-### Subdomain Routing Table
-
-| Subdomain | Container | Internal Port |
-|-----------|-----------|---------------|
-| `cbass.space` | dashboard | :3000 |
-| `n8n.cbass.space` | n8n | :5678 |
-| `openwebui.cbass.space` | open-webui | :8080 |
-| `flowise.cbass.space` | flowise | :3001 |
-| `supabase.cbass.space` | kong | :8000 |
-| `langfuse.cbass.space` | langfuse-web | :3000 |
-| `neo4j.cbass.space` | neo4j | :7474 |
-| `searxng.cbass.space` | searxng | :8080 |
-| `kali.cbass.space` | kali | :6901 |
+See [Networking](./networking.md#subdomain-routing-production) for the hostname and port reference. The Supabase loopback binding targets the `api-gw` gateway service of the pinned upstream release; see [Supabase Internal Architecture](#supabase-internal-architecture) for the gateway naming.
 
 ## 3. Data and Storage Layer
 
 **[Open in FigJam](https://www.figma.com/online-whiteboard/create-diagram/040aa88a-f9b6-46ab-9c50-2b943ccd8993?utm_source=other&utm_content=edit_in_figjam)**
 
-All persistent data stores, which services use them, and their Docker volume mappings.
+n8n uses the Supabase database for application state. Langfuse has a separate Postgres service and its own storage dependencies. Open WebUI and Flowise retain application data in their own volumes; importing a workflow can add other dependencies.
 
 ```mermaid
-graph LR
-    subgraph Services["Services"]
-        N8N["n8n"]
-        OW["Open WebUI"]
-        FL["Flowise"]
-        LF["Langfuse"]
-    end
+flowchart LR
+    N8N["n8n"] -->|"Workflows, credentials, executions"| SupabaseDB[("Supabase Postgres: db")]
+    N8N -->|"Local instance state"| N8NVolume[("n8n_storage")]
+    WebUI["Open WebUI"] --> WebUIVolume[("open-webui")]
+    Flowise["Flowise"] --> FlowiseVolume[("flowise")]
 
-    subgraph Databases["Databases"]
-        PG["Supabase Postgres + pgvector"]
-        Neo["Neo4j Graph DB"]
-        CH["ClickHouse Analytics"]
+    subgraph Observability["Langfuse storage"]
+        Langfuse["Langfuse web and worker"]
+        Langfuse -->|"Application data"| Postgres[("Postgres: postgres")]
+        Langfuse -->|"Trace analytics"| ClickHouse[("ClickHouse")]
+        Langfuse -->|"Event objects"| MinIO[("MinIO")]
+        Langfuse -->|"Queue and cache"| Valkey[("Valkey: redis")]
     end
-
-    subgraph VectorStores["Vector Stores"]
-        QD["Qdrant"]
-        PGV["pgvector (in Postgres)"]
-    end
-
-    subgraph ObjectStorage["Object Storage (S3)"]
-        MIO["MinIO"]
-    end
-
-    subgraph Cache["Cache"]
-        RD["Redis / Valkey"]
-    end
-
-    N8N -->|"workflows, credentials"| PG
-    N8N -->|"RAG embeddings"| QD
-    N8N -->|"RAG embeddings"| PGV
-    OW -->|"chat history"| PG
-    FL -->|"chatflows"| PG
-    LF -->|"traces, events"| CH
-    LF -->|"media, exports"| MIO
-    LF -->|"sessions"| RD
 ```
 
 ### Docker Named Volumes
 
 | Volume | Container | Mount Path | Purpose |
 |--------|-----------|------------|---------|
-| `n8n_storage` | n8n | `/home/node/.n8n` | Workflows, credentials, execution data |
+| `n8n_storage` | n8n | `/home/node/.n8n` | Local instance state; application data lives in `db` |
 | `ollama_storage` | ollama | `/root/.ollama` | Downloaded model weights |
 | `qdrant_storage` | qdrant | `/qdrant/storage` | Vector embeddings and indexes |
-| `open-webui` | open-webui | app data | Chat history, user settings |
+| `open-webui` | open-webui | `/app/backend/data` | Chat history, user settings |
 | `flowise` | flowise | `/root/.flowise` | Chatflow definitions, uploads |
-| `langfuse_postgres_data` | langfuse-db | `/var/lib/postgresql/data` | Langfuse traces and metadata |
+| `langfuse_postgres_data` | postgres | `/var/lib/postgresql/data` | Langfuse application state |
 | `langfuse_clickhouse_data` | clickhouse | `/var/lib/clickhouse` | Analytics events |
-| `langfuse_minio_data` | minio | `/data` | S3-compatible object storage (media, exports) |
+| `langfuse_clickhouse_logs` | clickhouse | `/var/log/clickhouse-server` | ClickHouse logs |
+| `langfuse_minio_data` | minio | `/data` | S3-compatible object storage |
 | `caddy-data` | caddy | `/data` | TLS certificates |
 | `caddy-config` | caddy | `/config` | Caddy config state |
-| `valkey-data` | redis | data | Session cache |
+| `valkey-data` | redis | `/data` | Valkey persistence |
 | `kali-data` | kali | `/home/kasm-user` | Kali user home directory |
-| `kali-tools` | kali | tools | Installed security tools |
+
+Neo4j uses host bind mounts, including `./neo4j/data` for the graph store. Supabase defines its own mounts in its upstream Compose file.
 
 ## 4. AI Request Flow (RAG Pipeline)
 
 **[Open in FigJam](https://www.figma.com/online-whiteboard/create-diagram/fbfa2642-2f77-46d3-8e9a-fe6c35659bfd?utm_source=other&utm_content=edit_in_figjam)**
 
-The path of a user question through the RAG pipeline.
+This example follows [the Open WebUI pipe](../../n8n_pipe.py) and the checked-in [V1 n8n workflow](../../n8n-tool-workflows/V1_Local_RAG_AI_Agent.json). Import and activate the workflow and configure the pipe before using this path. Direct Open WebUI chats do not require n8n.
 
 ```mermaid
 sequenceDiagram
-    participant U as User Browser
-    participant OW as Open WebUI
+    actor User
+    participant WebUI as Open WebUI
     participant Pipe as n8n_pipe.py
-    participant N8N as n8n Workflow
-    participant EMB as Embedding Model
-    participant VS as Vector Store (Qdrant/pgvector)
-    participant LLM as LLM (Ollama/OpenAI)
+    participant N8N as n8n RAG workflow
+    participant Ollama
+    participant Qdrant
 
-    U->>OW: Ask question
-    OW->>Pipe: Forward via pipe function
-    Pipe->>N8N: POST webhook with question
-    N8N->>EMB: Generate embedding for query
-    EMB-->>N8N: Query vector
-    N8N->>VS: Similarity search
-    VS-->>N8N: Relevant context chunks
-    N8N->>LLM: Prompt + context + question
-    LLM-->>N8N: Generated answer
-    N8N-->>Pipe: Response
-    Pipe-->>OW: Display answer
-    OW-->>U: Show response with sources
+    User->>WebUI: Ask a question using the pipe
+    WebUI->>Pipe: Pass messages and chat context
+    Pipe->>N8N: POST chatInput and sessionId to the configured webhook
+    N8N->>Ollama: Run the agent's chat model
+    opt Agent uses the vector-store tool
+        N8N->>Ollama: Embed the search query
+        Ollama-->>N8N: Query vector
+        N8N->>Qdrant: Search for similar document chunks
+        Qdrant-->>N8N: Matching chunks
+        N8N->>Ollama: Generate from retrieved context
+    end
+    Ollama-->>N8N: Model answer
+    N8N-->>Pipe: Webhook JSON response
+    Pipe-->>WebUI: Return output as the assistant message
+    WebUI-->>User: Display reply
 ```
 
 ### Ollama Configuration (Apple Silicon)
 
-On macOS, Ollama runs natively via Homebrew (not in Docker) for Metal GPU access:
-
-| Setting | Value | Purpose |
-|---------|-------|---------|
-| Flash attention | On | Faster inference |
-| KV cache | q8_0 | Halves memory vs fp16 |
-| Context window | 8192 | Default context length |
-| Max loaded models | 2 | Concurrent model limit |
-| Model storage | `/Volumes/Storage` | External SSD |
-
-Services reach Ollama via `host.docker.internal:11434` (macOS) or `ollama:11434` (Docker/VPS).
+With `--profile none` and the private override, Open WebUI is configured to reach native Ollama at `host.docker.internal:11434`. For that setup, configure n8n and Flowise model connections to use the host endpoint too. Docker Ollama profiles use `ollama:11434` on the Compose network. See [Ollama on Apple Silicon](../services/ollama.md#apple-silicon-m-series-macs) for native setup.
 
 ## 5. Update and Deploy Pipeline
 
 **[Open in FigJam](https://www.figma.com/online-whiteboard/create-diagram/22db788a-33fa-495f-84c7-4a22320f3bba?utm_source=other&utm_content=edit_in_figjam)**
 
-Two deployment paths: dashboard buttons for container updates, git for code changes.
+### Refresh a running service image
 
 ```mermaid
-graph LR
-    subgraph DashUpdate["Dashboard Update Flow"]
-        Click["Click Update Button"]
-        API["Next.js /api/update"]
-        Auth["Check Supabase Auth Cookie"]
-        Webhook["Updater Webhook :9000"]
-        Script["update-container.sh"]
-        Pull["docker compose pull"]
-        Up["docker compose up -d"]
-        Prune["docker image prune"]
-
-        Click -->|"POST {container}"| API
-        API --> Auth
-        Auth -->|"+ token"| Webhook
-        Webhook -->|"$1 = container"| Script
-        Script --> Pull
-        Pull --> Up
-        Up --> Prune
-    end
-
-    subgraph GitDeploy["Git Deploy Flow (VPS)"]
-        Dev["Local Dev"]
-        Push["git push origin master"]
-        SSH["ssh cbass"]
-        GPull["git pull"]
-        Build["docker compose build"]
-        Deploy["docker compose up -d"]
-
-        Dev --> Push
-        Push --> SSH
-        SSH --> GPull
-        GPull --> Build
-        Build --> Deploy
-    end
+flowchart LR
+    Button["Dashboard update button"] -->|"POST /api/update with container name"| API["Next.js update route"]
+    API --> Check{"Auth cookie present and service allowed?"}
+    Check -->|"No"| Reject["Reject request"]
+    Check -->|"Yes"| Hook["Internal updater webhook"]
+    Hook --> Script["update-container.sh"]
+    Script --> Pull["Pull selected image"]
+    Pull --> Recreate["Recreate selected service"]
+    Recreate --> Prune["Prune dangling images"]
 ```
+
+### Start or redeploy the stack
+
+```mermaid
+flowchart TD
+    Run["Run start_services.py from the desired checkout"]
+    Run --> Preflight["Check prerequisites"]
+    Preflight --> Bootstrap["Clone pinned upstream Supabase (self-hosted/v0.8.5) if supabase/ is missing; existing checkouts stay untouched"]
+    Bootstrap --> StartDB["Start Supabase from the shared Compose model and wait for readiness"]
+    StartDB --> StartMinIO["Start MinIO and wait for its health check"]
+    StartMinIO --> StartAI["Start the remaining services with the selected profile and override"]
+```
+
+There is no initial `down`: every stage converges the same Compose model, and the selected root env file is passed with `--env-file` (`.env.local` for local runs). The one-shot `n8n-import` container only runs with the `restore` profile.
+
+For code changes, update the checkout before running the launcher. The dashboard updater refreshes images; it does not fetch or deploy repo changes.
 
 ### Updatable Services
 
@@ -276,24 +186,34 @@ graph LR
 | Flowise | `flowise` | Dashboard button |
 | Langfuse | `langfuse-web` | Dashboard button |
 
-The updater runs a custom Docker image (`scripts/Dockerfile`) with `bash`, `docker-cli`, and `docker-cli-compose`. The `COMPOSE_FILE` env var ensures recreated containers use the correct override file for their environment (private or public).
+The updater image contains the Docker CLI and Compose plugin. It uses the host Docker socket and the mode-specific `COMPOSE_FILE` from the Compose override.
 
 ## Supabase Internal Architecture
 
+CBass pins the upstream Supabase checkout to the `self-hosted/v0.8.5` tag. That release routes traffic through an Envoy `api-gw` service that also answers to the `kong` and `envoy` network aliases, so the Caddyfile's `kong:8000` target and other `kong`-based container DNS keep resolving. **The alias is DNS only, not a Compose service name.** The checked-in port overrides target `api-gw` and `supavisor` directly; moving to a newer upstream pin requires re-checking those overrides before deploying.
+
 ```mermaid
-flowchart TB
-    subgraph "Supabase Stack"
-        Kong[Kong :8000] --> Auth[GoTrue :9999]
-        Kong --> Rest[PostgREST :3000]
-        Kong --> Realtime[Realtime :4000]
-        Kong --> Storage[Storage :5000]
-        Kong --> Studio[Studio :3000]
+flowchart LR
+    Edge["Caddy or local client"] --> Gateway["Supabase API gateway: 8000"]
 
-        Auth --> DB[(PostgreSQL :5432)]
-        Rest --> DB
-        Realtime --> DB
-        Storage --> DB
-
-        Pooler[Supavisor :6543] --> DB
+    subgraph Supabase["Supabase: selected API and database paths"]
+        Gateway -->|"/auth/v1"| Auth["Auth"]
+        Gateway -->|"/rest/v1"| Rest["PostgREST"]
+        Gateway -->|"/realtime/v1"| Realtime["Realtime"]
+        Gateway -->|"/storage/v1"| Storage["Storage"]
+        Gateway --> Studio["Studio"]
+        Studio --> Meta["Postgres Meta"]
+        Auth & Rest & Realtime & Storage & Meta --> DB[("Postgres: db")]
+        Pooler["Supavisor SQL pooler"] --> DB
     end
+
+    SQL["SQL client"] --> Pooler
 ```
+
+## Source files
+
+- [`docker-compose.yml`](../../docker-compose.yml) — services, profiles, volumes, and the included upstream Supabase Compose file with the private Supabase port override.
+- [`Caddyfile`](../../Caddyfile), [private override](../../docker-compose.override.private.yml), and [public override](../../docker-compose.override.public.yml) — browser entry points and dashboard service URLs; the public override also resets the `api-gw` and `supavisor` host ports.
+- [`start_services.py`](../../start_services.py) and [private Supabase override](../../docker-compose.override.private.supabase.yml) — startup order and Supabase loopback port bindings.
+- [`n8n_pipe.py`](../../n8n_pipe.py) and [n8n workflow exports](../../n8n-tool-workflows/) — webhook contract and examples of model, retrieval, and storage integrations.
+- [`dashboard/lib/services.ts`](../../dashboard/lib/services.ts), [update route](../../dashboard/app/api/update/route.ts), [webhook definition](../../scripts/hooks.json), and [update script](../../scripts/update-container.sh) — dashboard links, allowed updates, and container recreation.

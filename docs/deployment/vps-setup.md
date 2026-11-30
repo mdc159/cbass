@@ -127,13 +127,13 @@ python3 start_services.py --profile cpu --environment public
 ```
 
 **What happens:**
-1. Clones/updates Supabase repository (sparse checkout)
-2. Copies `.env` to `supabase/docker/.env`
-3. Generates SearXNG secret key
-4. Stops any existing containers
-5. Starts Supabase stack (waits 10s for init)
-6. Starts AI stack with selected profile
-7. Caddy provisions Let's Encrypt certificates
+1. Clones the pinned upstream Supabase self-hosting files (`self-hosted/v0.8.5`) if `supabase/` is missing; an existing checkout is not modified automatically
+2. Generates the SearXNG secret key
+3. Starts Supabase from the shared Compose model and waits for readiness — no initial `down`, and the selected root env file is passed with `--env-file` (nothing is copied into `supabase/docker/`)
+4. Waits for MinIO health, then starts the remaining AI services with the selected profile; if either readiness phase fails, the launcher exits instead
+5. Caddy provisions Let's Encrypt certificates
+
+Each readiness phase defaults to 300 seconds; use `--wait-timeout 600` to allow longer.
 
 First run takes 10-15 minutes to download images.
 
@@ -147,7 +147,7 @@ docker compose -p localai ps
 
 Expected output shows all services as "Up":
 - n8n, open-webui, flowise, ollama
-- kong, db, qdrant, neo4j
+- api-gw (Envoy gateway), db, qdrant, neo4j
 - caddy, langfuse-web, searxng, kali
 
 Check Caddy logs for SSL:
@@ -195,6 +195,8 @@ docker compose -p localai -f docker-compose.yml --profile cpu pull
 # Restart
 python3 start_services.py --profile cpu --environment public
 ```
+
+`git pull` does not move the Supabase pin: the existing `supabase/` checkout is never updated automatically. Update it deliberately (re-clone or check out a newer `self-hosted/*` tag) and re-check the Compose overrides before restarting.
 
 ## Monitoring
 

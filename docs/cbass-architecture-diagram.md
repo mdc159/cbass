@@ -1,5 +1,7 @@
 # CBass Architecture Diagram
 
+> Historical snapshot from January 2026. For the maintained topology, routing, storage, and request flows, see [Architecture Diagrams](./architecture/diagrams.md).
+
 ## System Overview
 
 ```mermaid

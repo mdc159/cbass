@@ -475,7 +475,7 @@ ssh cbass "cd /opt/cbass && docker compose -p localai build dashboard && docker 
 
 ## Related Documentation
 
-- [Architecture Diagram](./cbass-architecture-diagram.md) - Visual system overview
+- [Architecture Diagrams](./architecture/diagrams.md) - Maintained system overview, routing, and update flow
 - [Dashboard Plan](./cbass-dashboard-plan.md) - Original build plan
 - [OAuth Setup Guide](./OAUTH_SETUP_GUIDE.md) - GitHub/Google OAuth configuration
 - [Deployment Guide](./DEPLOYMENT_GUIDE.md) - Full deployment instructions

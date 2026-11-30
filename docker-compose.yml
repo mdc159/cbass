@@ -1,5 +1,7 @@
 include:
-  - ./supabase/docker/docker-compose.yml
+  - path:
+      - ./supabase/docker/docker-compose.yml
+      - ./docker-compose.override.private.supabase.yml
 
 volumes:
   n8n_storage:
@@ -91,6 +93,7 @@ services:
 
   n8n-import:
     <<: *service-n8n
+    profiles: ["restore"]
     container_name: n8n-import
     entrypoint: /bin/sh
     command:
@@ -274,7 +277,7 @@ services:
       start_period: 1s
 
   minio:
-    image: minio/minio
+    image: cgr.dev/chainguard/minio
     restart: always
     entrypoint: sh
     # create the 'langfuse' bucket before starting the service
@@ -289,10 +292,10 @@ services:
       - langfuse_minio_data:/data
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
-      interval: 1s
+      interval: 5s
       timeout: 5s
-      retries: 5
-      start_period: 1s
+      retries: 60
+      start_period: 30s
 
   postgres:
     image: postgres:${POSTGRES_VERSION:-17}
@@ -407,12 +410,12 @@ services:
     build:
       context: ./dashboard
       args:
-        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-http://localhost:8000}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-http://localhost:18000}
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
     container_name: dashboard
     restart: unless-stopped
     environment:
-      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL:-http://localhost:8000}
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL:-http://localhost:18000}
       - NEXT_PUBLIC_SUPABASE_ANON_KEY=${ANON_KEY}
 
   # Kali Linux Desktop - Security learning environment with GUI
