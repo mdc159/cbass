@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signing in…</title>
+<style>body{font:15px system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0;background:#0b0b0c;color:#ddd}p{opacity:.8}</style></head>
+<body><p id="m">Signing in…</p><script>
+const say=t=>document.getElementById('m').textContent=t;
+async function run(login){try{await login();location.replace('/')}catch(e){say('Automatic sign-in failed: '+e.message+' — opening the normal login page…');setTimeout(()=>location.replace('/'),2500)}}
+const J=(r)=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.headers.get('content-type')?.includes('json')?r.json():r.text()};
+const post=(u,b,h={})=>fetch(u,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json',...h},body:JSON.stringify(b)}).then(J);
+run(async()=>{const t=await post('/api/v1/auth/login',{email:'{{env "CBASS_LOGIN_EMAIL" | js}}',password:'{{env "CBASS_FLOWISE_PASSWORD" | js}}'});
+const n={id:t.id,email:t.email,name:t.name,status:t.status,role:t.role,isSSO:t.isSSO,activeOrganizationId:t.activeOrganizationId,activeOrganizationSubscriptionId:t.activeOrganizationSubscriptionId,activeOrganizationCustomerId:t.activeOrganizationCustomerId,activeOrganizationProductId:t.activeOrganizationProductId,activeWorkspaceId:t.activeWorkspaceId,activeWorkspace:t.activeWorkspace,lastLogin:t.lastLogin,isOrganizationAdmin:t.isOrganizationAdmin,assignedWorkspaces:t.assignedWorkspaces,permissions:t.permissions};
+localStorage.setItem('isAuthenticated','true');localStorage.setItem('isGlobal',String(n.isOrganizationAdmin));localStorage.setItem('isSSO',String(n.isSSO));localStorage.setItem('user',JSON.stringify(n));localStorage.setItem('permissions',JSON.stringify(t.permissions));localStorage.setItem('features',JSON.stringify(t.features))});
+</script></body></html>

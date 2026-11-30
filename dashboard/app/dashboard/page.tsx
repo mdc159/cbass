@@ -42,7 +42,15 @@ export default function DashboardPage() {
     setMounted(true)
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) { router.push("/") } else { setUser(user) }
+      if (!user) { router.push("/") } else {
+        setUser(user)
+        // Get the launch cookie so service cards open already signed in.
+        const { data: { session } } = await supabase.auth.getSession()
+        if (session) {
+          fetch("/api/launch-pass", { method: "POST", headers: { Authorization: `Bearer ${session.access_token}` } })
+            .catch((e) => console.error("launch pass failed", e))
+        }
+      }
     }
     getUser()
   }, [router, supabase.auth])
@@ -54,6 +62,7 @@ export default function DashboardPage() {
   }, [fetchStatuses])
 
   const handleLogout = async () => {
+    await fetch("/api/launch-pass", { method: "DELETE" }).catch(() => {})
     await supabase.auth.signOut()
     router.push("/")
   }

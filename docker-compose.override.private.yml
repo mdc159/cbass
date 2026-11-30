@@ -72,6 +72,7 @@ services:
   dashboard:
     environment:
       - NODE_TLS_REJECT_UNAUTHORIZED=0
+      - CBASS_LAUNCH_SECRET=${CBASS_LAUNCH_SECRET}
     build:
       context: ./dashboard
       args:
@@ -83,6 +84,8 @@ services:
         NEXT_PUBLIC_SEARXNG_URL: https://cbass.tailfedd3b.ts.net:10006
         NEXT_PUBLIC_NEO4J_URL: https://cbass.tailfedd3b.ts.net:10007
         NEXT_PUBLIC_KALI_URL: https://cbass.tailfedd3b.ts.net:10008
+        NEXT_PUBLIC_MINIO_URL: https://cbass.tailfedd3b.ts.net:10009
+        NEXT_PUBLIC_CBASS_AUTOLOGIN: "1"
     ports:
       - 127.0.0.1:3002:3000
 
@@ -100,6 +103,18 @@ services:
     restart: unless-stopped
     volumes:
       - ./cookie-proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./cookie-proxy/autologin:/srv/autologin:ro
+    environment:
+      - CBASS_LAUNCH_SECRET=${CBASS_LAUNCH_SECRET}
+      - CBASS_DASHBOARD_URL=${CBASS_DASHBOARD_URL}
+      - CBASS_TAILNET_HOST=${CBASS_TAILNET_HOST}
+      - CBASS_LOGIN_EMAIL=${CBASS_LOGIN_EMAIL}
+      - CBASS_ADMIN_USER=${CBASS_ADMIN_USER}
+      - CBASS_PASSWORD=${CBASS_PASSWORD}
+      - CBASS_N8N_PASSWORD=${CBASS_N8N_PASSWORD}
+      - CBASS_FLOWISE_PASSWORD=${CBASS_FLOWISE_PASSWORD}
+      - CBASS_STUDIO_BASIC=${CBASS_STUDIO_BASIC}
+      - CBASS_KALI_BASIC=${CBASS_KALI_BASIC}
     ports:
-      - 127.0.0.1:11002:11002
-      - 127.0.0.1:11009:11009
+      - 127.0.0.1:11001-11005:11001-11005
+      - 127.0.0.1:11007-11009:11007-11009

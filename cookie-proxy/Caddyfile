@@ -1,26 +1,140 @@
-# Local-only (private mode) cookie isolation.
-# Open WebUI, Flowise and the MinIO console all store their session in a cookie
-# named "token". On the tailnet every service shares one hostname
-# (cbass.tailfedd3b.ts.net, different ports) and browsers share cookies across
-# ports, so logging into one logged the others out. This proxy renames the
-# cookie for Open WebUI (ow_token) and MinIO (mn_token); Flowise keeps "token".
+# Local-only (private mode) front door for the CBass services on the tailnet.
+#
+# 1. One-click launch: the dashboard sets a "cbass_launch" cookie after you sign
+#    in to it. Every service has /__cbass/login, which (only with that cookie)
+#    signs you in and opens the app. Basic-auth services (Supabase Studio, Kali)
+#    get their Authorization header injected while the cookie is present.
+# 2. Cookie isolation: Open WebUI, Flowise and the MinIO console all use a
+#    session cookie named "token". Every service shares one hostname on the
+#    tailnet and browsers share cookies across ports, so Open WebUI's and
+#    MinIO's are renamed (ow_token / mn_token). Flowise keeps "token".
 {
 	admin off
 	auto_https off
 }
 
+(pass) {
+	@pass header_regexp pass Cookie "(^|;\s*)cbass_launch={$CBASS_LAUNCH_SECRET}(;|$)"
+}
+
+# /__cbass/login: serve the matching auto-login page, or bounce to the dashboard.
+(autologin) {
+	handle /__cbass/login {
+		import pass
+		handle @pass {
+			root * /srv/autologin
+			rewrite * /{args[0]}.html
+			templates
+			header Cache-Control "no-store"
+			file_server
+		}
+		handle {
+			redir {$CBASS_DASHBOARD_URL}/dashboard 302
+		}
+	}
+}
+
+:11001 {
+	import autologin n8n
+	handle {
+		reverse_proxy n8n:5678
+	}
+}
+
 :11002 {
-	reverse_proxy open-webui:8080 {
-		header_up Cookie "(^|;\s*)token=[^;]*" ""
-		header_up Cookie "ow_token=" "token="
-		header_down Set-Cookie "^token=" "ow_token="
+	import autologin openwebui
+	handle {
+		reverse_proxy open-webui:8080 {
+			header_up Cookie "(^|;\s*)token=[^;]*" ""
+			header_up Cookie "ow_token=" "token="
+			header_down Set-Cookie "^token=" "ow_token="
+		}
+	}
+}
+
+:11003 {
+	import autologin flowise
+	handle {
+		reverse_proxy flowise:3001
+	}
+}
+
+:11004 {
+	import pass
+	handle /__cbass/login {
+		handle @pass {
+			redir * /project/default 302
+		}
+		handle {
+			redir {$CBASS_DASHBOARD_URL}/dashboard 302
+		}
+	}
+	handle @pass {
+		reverse_proxy kong:8000 {
+			header_up Authorization "Basic {$CBASS_STUDIO_BASIC}"
+		}
+	}
+	handle {
+		reverse_proxy kong:8000
+	}
+}
+
+:11005 {
+	import autologin langfuse
+	handle {
+		reverse_proxy langfuse-web:3000
+	}
+}
+
+:11007 {
+	import pass
+	handle /__cbass/login {
+		handle @pass {
+			redir * "/browser/?connectURL=neo4j%2Bs://neo4j:{$CBASS_PASSWORD}@{$CBASS_TAILNET_HOST}:7687" 302
+		}
+		handle {
+			redir {$CBASS_DASHBOARD_URL}/dashboard 302
+		}
+	}
+	handle {
+		reverse_proxy neo4j:7474
+	}
+}
+
+:11008 {
+	import pass
+	handle /__cbass/login {
+		handle @pass {
+			redir * / 302
+		}
+		handle {
+			redir {$CBASS_DASHBOARD_URL}/dashboard 302
+		}
+	}
+	handle @pass {
+		reverse_proxy https://kali:6901 {
+			transport http {
+				tls_insecure_skip_verify
+			}
+			header_up Authorization "Basic {$CBASS_KALI_BASIC}"
+		}
+	}
+	handle {
+		reverse_proxy https://kali:6901 {
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}
 	}
 }
 
 :11009 {
-	reverse_proxy minio:9001 {
-		header_up Cookie "(^|;\s*)token=[^;]*" ""
-		header_up Cookie "mn_token=" "token="
-		header_down Set-Cookie "^token=" "mn_token="
+	import autologin minio
+	handle {
+		reverse_proxy minio:9001 {
+			header_up Cookie "(^|;\s*)token=[^;]*" ""
+			header_up Cookie "mn_token=" "token="
+			header_down Set-Cookie "^token=" "mn_token="
+		}
 	}
 }
