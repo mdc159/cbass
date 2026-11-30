@@ -1,0 +1,23 @@
+<script>
+/* CBass one-click launch: fill the Neo4j connect form once and press Connect. */
+(function () {
+  var pw = "{{env "CBASS_PASSWORD" | js}}";
+  var u = new URL(location.href); u.searchParams.delete('cbass');
+  history.replaceState(null, '', u.toString());
+  var setVal = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  var tries = 0, done = false;
+  var t = setInterval(function () {
+    if (done || ++tries > 150) { clearInterval(t); return; }
+    var p = document.querySelector('input[name="password"]');
+    if (!p) return;
+    var user = document.querySelector('input[name="username"]');
+    if (user && !user.value) { setVal.call(user, 'neo4j'); user.dispatchEvent(new Event('input', { bubbles: true })); }
+    setVal.call(p, pw); p.dispatchEvent(new Event('input', { bubbles: true }));
+    var btn = (p.form && p.form.querySelector('button[type="submit"]')) ||
+      Array.prototype.find.call(document.querySelectorAll('button'), function (b) { return /^connect$/i.test(b.innerText.trim()); });
+    if (!btn) return;
+    done = true;
+    setTimeout(function () { btn.click(); }, 150);
+  }, 200);
+})();
+</script>

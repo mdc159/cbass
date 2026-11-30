@@ -90,14 +90,28 @@
 	import pass
 	handle /__cbass/login {
 		handle @pass {
-			redir * "/browser/?connectURL=neo4j%2Bs://neo4j:{$CBASS_PASSWORD}@{$CBASS_TAILNET_HOST}:7687" 302
+			redir * "/browser/?cbass=1&connectURL=neo4j%2Bs://neo4j@{$CBASS_TAILNET_HOST}:7687" 302
 		}
 		handle {
 			redir {$CBASS_DASHBOARD_URL}/dashboard 302
 		}
 	}
+	@inject {
+		path /browser/
+		query cbass=1
+		header_regexp Cookie "(^|;\s*)cbass_launch={$CBASS_LAUNCH_SECRET}(;|$)"
+	}
+	handle @inject {
+		header Cache-Control no-store
+		rewrite * /neo4j.html
+		root * /srv/autologin
+		templates
+		file_server
+	}
 	handle {
-		reverse_proxy neo4j:7474
+		reverse_proxy neo4j:7474 {
+			header_up -Accept-Encoding
+		}
 	}
 }
 

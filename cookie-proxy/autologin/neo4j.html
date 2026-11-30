@@ -1,0 +1,3 @@
+{{- $page := httpInclude "/browser/" -}}
+{{- $inj := include "/neo4j-inject.html" -}}
+{{- replace "<head>" (printf "<head>%s" $inj) $page -}}

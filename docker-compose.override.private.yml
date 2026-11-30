@@ -94,6 +94,11 @@ services:
       - COMPOSE_FILE=/opt/cbass/docker-compose.yml:/opt/cbass/docker-compose.override.private.yml
 
   kali:
+    build:
+      context: ./kali
+    image: cbass-kali:local
+    cap_add:
+      - NET_RAW
     ports:
       - 127.0.0.1:6901:6901
 
