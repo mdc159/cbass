@@ -1,0 +1,26 @@
+# Local-only (private mode) cookie isolation.
+# Open WebUI, Flowise and the MinIO console all store their session in a cookie
+# named "token". On the tailnet every service shares one hostname
+# (cbass.tailfedd3b.ts.net, different ports) and browsers share cookies across
+# ports, so logging into one logged the others out. This proxy renames the
+# cookie for Open WebUI (ow_token) and MinIO (mn_token); Flowise keeps "token".
+{
+	admin off
+	auto_https off
+}
+
+:11002 {
+	reverse_proxy open-webui:8080 {
+		header_up Cookie "(^|;\s*)token=[^;]*" ""
+		header_up Cookie "ow_token=" "token="
+		header_down Set-Cookie "^token=" "ow_token="
+	}
+}
+
+:11009 {
+	reverse_proxy minio:9001 {
+		header_up Cookie "(^|;\s*)token=[^;]*" ""
+		header_up Cookie "mn_token=" "token="
+		header_down Set-Cookie "^token=" "mn_token="
+	}
+}
