@@ -1,0 +1,31 @@
+# Third-Party Documentation
+
+- [Python](https://docs.python.org/3/) — standard library used by the stack launcher and Python integrations.
+- [Docker Compose](https://docs.docker.com/compose/) — service definitions, profiles, overrides, and networking.
+- [Caddy](https://caddyserver.com/docs/) — reverse proxy, routing, and automatic HTTPS.
+- [n8n](https://docs.n8n.io/) — workflows, nodes, webhooks, and credentials.
+- [Open WebUI](https://docs.openwebui.com/) — chat UI and Python functions.
+- [Flowise](https://docs.flowiseai.com/) — chatflows, custom tools, and APIs.
+- [Ollama](https://docs.ollama.com/) — local inference, models, embeddings, and API.
+- [Supabase](https://supabase.com/docs/) — self-hosted database, authentication, storage, and JavaScript client.
+- [PostgreSQL](https://www.postgresql.org/docs/) — relational database and SQL reference.
+- [pgvector](https://github.com/pgvector/pgvector) — PostgreSQL vector types, distance operators, and indexes.
+- [Qdrant](https://qdrant.tech/documentation/) — vector collections, similarity search, and APIs.
+- [Neo4j](https://neo4j.com/docs/) — graph database administration and Cypher.
+- [Langfuse](https://langfuse.com/docs) — LLM tracing and self-hosting.
+- [ClickHouse](https://clickhouse.com/docs) — analytics database used by Langfuse.
+- [MinIO](https://github.com/minio/minio) — S3-compatible object storage used by Langfuse.
+- [Valkey](https://valkey.io/topics/) — cache configuration and commands.
+- [SearXNG](https://docs.searxng.org/) — search engines, configuration, and API.
+- [Kasm Workspaces](https://kasmweb.com/docs/latest/) — browser-based desktop images and sessions.
+- [Next.js](https://nextjs.org/docs) — App Router, route handlers, and dashboard deployment.
+- [React](https://react.dev/reference/react) — dashboard and Donna Mini App components and hooks.
+- [Tailwind CSS](https://tailwindcss.com/docs) — dashboard styling and utility classes.
+- [Model Context Protocol](https://modelcontextprotocol.io/docs/getting-started/intro) — protocol and SDK references for MCP integrations.
+- [uv](https://docs.astral.sh/uv/) — Python dependency management for Donna.
+- [FastAPI](https://fastapi.tiangolo.com/) — Donna voice gateway routes and WebSockets.
+- [Telegram Bot API](https://core.telegram.org/bots/api) — bot updates, media, and messages.
+- [Telegram Mini Apps](https://core.telegram.org/bots/webapps) — in-Telegram web app and authentication data.
+- [Telethon](https://docs.telethon.dev/) — Telegram client and session APIs used by Donna.
+- [Vite](https://vite.dev/guide/) — Donna Mini App development and build tooling.
+- [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) — HTTPS access for local Donna Mini App development.
