@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Mirror Studio 54 (Infisical) keys into 1Password so phones/iPad get them too.
 
+Scheduled hourly on the CBass VPS (vikki-voxxx, root crontab, /opt/cbass-sync) — no Mac job.
 Run through the launcher so keys + the 1Password service-account token are injected:
     ~/.config/studio54/run cbass -- python3 -I scripts/s54-keys-to-1password.py
 Items: vault "Studio 54 automation", category API Credential, title "S54 key: NAME", tag s54-key.
