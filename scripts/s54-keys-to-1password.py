@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Mirror Studio 54 (Infisical) keys into 1Password so phones/iPad get them too.
 
-Scheduled hourly on the CBass VPS (vikki-voxxx, root crontab, /opt/cbass-sync) — no Mac job.
+Scheduled hourly on the studio54 VPS (agent s54-cron, root crontab, /opt/cbass-sync) — no Mac job.
 Run through the launcher so keys + the 1Password service-account token are injected:
-    ~/.config/studio54/run cbass -- python3 -I scripts/s54-keys-to-1password.py
+    ~/.config/studio54/run s54-cron -- python3 -I /opt/cbass-sync/s54-keys-to-1password.py
 Items: vault "Studio 54 automation", category API Credential, title "S54 key: NAME", tag s54-key.
 Only changed/missing items are written. Values are never printed.
 """
@@ -22,8 +22,9 @@ def op(*args, stdin=None):
 
 
 def key_names():
-    out = subprocess.run(["ssh", "-o", "BatchMode=yes", "studio54", "/opt/studio54/keys.sh", "list"],
-                         capture_output=True, text=True, check=True).stdout
+    local = "/opt/studio54/keys.sh"
+    cmd = [local, "list"] if os.path.exists(local) else ["ssh", "-o", "BatchMode=yes", "studio54", local, "list"]
+    out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
     return sorted({l.split()[0] for l in out.splitlines() if l.strip()})
 
 
