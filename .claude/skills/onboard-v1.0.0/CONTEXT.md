@@ -32,11 +32,10 @@ The primary learner is studying **biology**. All examples and projects should:
 
 | Tool | Biology Application |
 |------|---------------------|
-| n8n | Automate PubMed searches, monitor for new papers |
-| Open WebUI | Chat with textbooks, explain concepts |
+| n8n | Automate PubMed searches, monitor for new papers, generate flashcards |
+| Open WebUI | Chat with textbooks, explain concepts, create study assistants |
 | Neo4j | Build gene interaction graphs, metabolic pathways |
 | Supabase | Store experimental data, species databases |
-| Flowise | Create study assistants, flashcard generators |
 | SearXNG | Privacy-focused academic research |
 | Qdrant | Semantic search over biology papers |
 | Langfuse | Track learning progress |
@@ -51,6 +50,7 @@ All services communicate on Docker network `localai_default`:
 # Use container names, not localhost
 http://ollama:11434     # Ollama API
 http://qdrant:6333      # Qdrant REST
+http://n8n-mcp:3000/mcp # n8n-mcp MCP endpoint
 bolt://neo4j:7687       # Neo4j Bolt
 postgresql://db:5432    # Supabase PostgreSQL
 ```
@@ -99,17 +99,10 @@ The n8n-mcp tool has inaccuracies:
 | OpenAI | `t6PNOhqfMP9ssxHr` | openAiApi |
 | Google Gemini | `UwcFmvOdHdi8YhPh` | googlePalmApi |
 
-### Flowise Import Issues
-
-- Use **Settings > Load Data** for reliable imports
-- "Load Chatflow" button only loads to canvas, doesn't save
-- Use `wrap_flowise.ps1` to convert raw workflows to ExportData format
-
 ### Critical Constraints
 
 - **Never use `@` in POSTGRES_PASSWORD** - breaks URI parsing
 - **Keep local and VPS .env in sync manually** - not git-tracked
-- **Flowise templates may have invalid model names** - check and fix
 
 ## File Organization
 
@@ -121,13 +114,14 @@ CBass/
 ├── start_services.py       # Main entry point
 ├── Caddyfile              # Reverse proxy
 ├── n8n_pipe.py            # Open WebUI → n8n bridge
+├── n8n_mcp.py             # n8n-mcp setup script
 ├── dashboard/              # Next.js Command Center
 ├── docs/                   # Documentation
 │   ├── deployment/        # Setup guides
 │   ├── services/          # Per-service docs
 │   └── operations/        # Day-to-day tasks
 ├── n8n/backup/            # Pre-built workflows
-├── flowise/               # Chatflows and tools
+├── n8n-mcp/               # n8n-mcp image build (Dockerfile)
 ├── .claude/               # Claude Code config
 │   ├── skills/           # Reusable skills
 │   ├── commands/         # Slash commands

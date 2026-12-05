@@ -48,7 +48,7 @@ done
 
 # Find skills directory
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SKILLS_PATH="$SCRIPT_DIR/n8n-mcp-skills-v1.0.0/skills"
+SKILLS_PATH="$SCRIPT_DIR/n8n-mcp-skills/skills"
 
 if [[ ! -d "$SKILLS_PATH" ]]; then
     echo "Error: Skills directory not found at: $SKILLS_PATH"

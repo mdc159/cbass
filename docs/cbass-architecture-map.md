@@ -25,7 +25,6 @@ flowchart TB
     Dashboard["Dashboard (Next.js)"]
     N8N_UI["n8n UI"]
     WebUI["Open WebUI"]
-    Flowise_UI["Flowise UI"]
     SupabaseStudio["Supabase Studio"]
     LangfuseUI["Langfuse UI"]
     Neo4jUI["Neo4j Browser"]
@@ -35,6 +34,7 @@ flowchart TB
 
   subgraph DataPlane["Data Plane (APIs + Compute)"]
     N8N["n8n runtime"]
+    N8NMCP["n8n-mcp (MCP server)"]
     Ollama["Ollama LLM API"]
     Qdrant["Qdrant (vector DB)"]
     Neo4j["Neo4j (graph DB)"]
@@ -52,7 +52,6 @@ flowchart TB
   Caddy --> Dashboard
   Caddy --> N8N_UI
   Caddy --> WebUI
-  Caddy --> Flowise_UI
   Caddy --> SupabaseStudio
   Caddy --> LangfuseUI
   Caddy --> Neo4jUI
@@ -63,7 +62,8 @@ flowchart TB
   N8N_UI --> N8N
   WebUI --> N8N
   WebUI --> Ollama
-  Flowise_UI --> Ollama
+  WebUI --> N8NMCP
+  N8NMCP --> N8N
   N8N --> Ollama
   N8N --> Qdrant
   N8N --> Neo4j
@@ -93,8 +93,8 @@ The significance is the separation of concerns: humans use UIs (control plane), 
 
 | Plane | Services | Notes |
 |---|---|---|
-| Control plane | Dashboard, n8n UI, Open WebUI, Flowise UI, Supabase Studio, Langfuse UI, Neo4j Browser, SearXNG UI, Kali Web | Mostly accessed through Caddy hostnames |
-| Data plane | n8n runtime, Ollama, Qdrant, Neo4j, Supabase Kong, Supabase Postgres, Redis, SearXNG API | Internal container network `localai_default` |
+| Control plane | Dashboard, n8n UI, Open WebUI, Supabase Studio, Langfuse UI, Neo4j Browser, SearXNG UI, Kali Web | Mostly accessed through Caddy hostnames |
+| Data plane | n8n runtime, n8n-mcp, Ollama, Qdrant, Neo4j, Supabase Kong, Supabase Postgres, Redis, SearXNG API | Internal container network `localai_default` |
 | Observability | Langfuse worker+web, ClickHouse, MinIO | Tracing and event storage |
 | Ops | `start_services.py`, `docker compose`, `updater` webhook | Deployment and update control |
 
@@ -111,7 +111,7 @@ Legend:
 | Dashboard | `dashboard` | 3000 | `cbass.space` | built in container | UI hub, uses Supabase auth |
 | n8n | `n8n` | 5678 | `N8N_HOSTNAME` or `:8001` | `n8n_storage`, `./n8n/backup`, `./shared` | Workflow engine |
 | Open WebUI | `open-webui` | 8080 | `WEBUI_HOSTNAME` or `:8002` | `open-webui` | Chat UI; can call n8n via `n8n_pipe.py` |
-| Flowise | `flowise` | 3001 | `FLOWISE_HOSTNAME` or `:8003` | `~/.flowise` | Visual AI builder |
+| n8n-mcp | `n8n-mcp` | 3000 | `127.0.0.1:3001` in private mode; no Caddy hostname | `n8n_mcp_data` | MCP server for building and operating n8n workflows |
 | Ollama | `ollama` | 11434 | `OLLAMA_HOSTNAME` or `:8004` | `ollama_storage` | Local LLM server |
 | Qdrant | `qdrant` | 6333, 6334 | Internal only by default | `qdrant_storage` | Vector database |
 | Neo4j | `neo4j` | 7473, 7474, 7687 | `NEO4J_HOSTNAME` or `:8008` | `./neo4j/*` | Graph database |
@@ -153,7 +153,7 @@ Supabase is auto-cloned into `supabase/` and uses its own compose file. Key cont
 | Dashboard | 3000 | UI |
 | n8n | 5678 | Workflow UI and API |
 | Open WebUI | 8080 | Chat UI |
-| Flowise | 3001 | UI |
+| n8n-mcp | 3000 | MCP endpoint (`/mcp`) |
 | Ollama | 11434 | LLM API |
 | Qdrant | 6333/6334 | Vector DB HTTP/gRPC |
 | Neo4j | 7474/7687 | Browser/Bolt |
@@ -260,7 +260,6 @@ The significance is operational reliability. It explains why running `docker com
 | Dashboard | Service hub and auth | `cbass.space` |
 | n8n UI | Workflow creation and management | `N8N_HOSTNAME` |
 | Open WebUI | Chat UI for LLMs | `WEBUI_HOSTNAME` |
-| Flowise UI | Visual AI builder | `FLOWISE_HOSTNAME` |
 | Supabase Studio | DB/admin UI | usually via `SUPABASE_HOSTNAME` |
 | Langfuse UI | Tracing and observability | `LANGFUSE_HOSTNAME` |
 | Neo4j Browser | Graph exploration | `NEO4J_HOSTNAME` |
@@ -272,6 +271,7 @@ The significance is operational reliability. It explains why running `docker com
 Examples of internal DNS usage from within containers:
 
 - `http://ollama:11434` for LLM inference.
+- `http://n8n-mcp:3000/mcp` for MCP clients such as Open WebUI.
 - `http://qdrant:6333` for vector search.
 - `bolt://neo4j:7687` for graph queries.
 - `postgres://postgres@db:5432` for n8n to Supabase DB.
@@ -286,7 +286,7 @@ Examples of internal DNS usage from within containers:
 - `ollama_storage` for downloaded models.
 - `qdrant_storage` for vector data.
 - `open-webui` for WebUI data.
-- `flowise` for Flowise data.
+- `n8n_mcp_data` for n8n-mcp data.
 - `caddy-data` and `caddy-config` for TLS and config.
 - `valkey-data` for Redis.
 - `langfuse_postgres_data`, `langfuse_clickhouse_data`, `langfuse_clickhouse_logs`, `langfuse_minio_data`.
@@ -311,7 +311,7 @@ Examples of internal DNS usage from within containers:
 
 ## Jarvis Agent: Structure and Minimum Access Model
 
-The goal for "Jarvis" is twofold: teach the student how the stack works and safely assist with building workflows in n8n and Flowise. That means Jarvis belongs in the control plane (student interaction) but needs narrowly scoped access to a few data plane APIs.
+The goal for "Jarvis" is twofold: teach the student how the stack works and safely assist with building workflows in n8n. That means Jarvis belongs in the control plane (student interaction) but needs narrowly scoped access to a few data plane APIs.
 
 ```mermaid
 flowchart LR
@@ -325,7 +325,6 @@ flowchart LR
   end
   subgraph Tools["Approved Tools (Scoped)"]
     N8NAPI["n8n API (workflow CRUD)"]
-    FlowiseAPI["Flowise API (chatflow CRUD)"]
     SupabaseRO["Supabase (read-only metadata)"]
   end
   subgraph Obs["Observability"]
@@ -336,7 +335,6 @@ flowchart LR
   J --> R
   J --> H
   H --> N8NAPI
-  H --> FlowiseAPI
   J --> SupabaseRO
   J --> Langfuse
 ```
@@ -347,7 +345,7 @@ The significance is least privilege. Jarvis can explain the system and draft wor
 
 ### Recommended structure
 
-- Run Jarvis as its own container, separate from n8n and Flowise, with a non-root user.
+- Run Jarvis as its own container, separate from n8n, with a non-root user.
 - Provide a single chat surface (Dashboard or Open WebUI) and route all actions through a small tool layer.
 - Give Jarvis a read-only docs index (`docs/`, `README.md`) with RAG so it can explain the architecture without "guessing."
 - Log all Jarvis actions to Langfuse for traceability.
@@ -355,7 +353,6 @@ The significance is least privilege. Jarvis can explain the system and draft wor
 ### Minimum required access
 
 - n8n: API token scoped to workflow CRUD only; no credential or execution secrets.
-- Flowise: API key scoped to chatflow import/update; no global admin.
 - Supabase: read-only key for metadata and user education; avoid write privileges.
 - No Docker socket access, no shell access, and no host filesystem mounts beyond docs.
 
@@ -364,7 +361,6 @@ The significance is least privilege. Jarvis can explain the system and draft wor
 - Jarvis drafts workflows as JSON and either:
   - opens a pull request in `n8n/backup/workflows`, or
   - creates a "staged" workflow via the n8n API and waits for approval.
-- Flowise chatflows follow the same pattern using Flowise import APIs or JSON exports.
 
 ### Safety guardrails
 
@@ -377,12 +373,10 @@ The significance is least privilege. Jarvis can explain the system and draft wor
 | Capability | Scope | Allowed? | Notes |
 |---|---|---|---|
 | Read docs (`docs/`, `README.md`) | Local filesystem | Yes | Primary teaching source |
-| Query service status | n8n/Flowise read-only APIs | Yes | Health and metadata only |
+| Query service status | n8n read-only API | Yes | Health and metadata only |
 | Create n8n workflow | n8n API (workflow CRUD) | Yes, with approval | Require human approval gate |
 | Update n8n credentials | n8n API | No | Keep secrets out of agent scope |
 | Execute n8n workflow | n8n API | No | Avoid side effects without review |
-| Create Flowise chatflow | Flowise API | Yes, with approval | Staged or draft only |
-| Update Flowise credentials | Flowise API | No | Keep secrets out of agent scope |
 | Read Supabase metadata | Supabase read-only key | Yes | Schema and project info |
 | Write Supabase data | Supabase | No | Avoid data mutations |
 | Shell access | VPS | No | Use CI or manual ops only |
@@ -392,12 +386,11 @@ The significance is least privilege. Jarvis can explain the system and draft wor
 
 1. Define Jarvis role: educator + workflow assistant, no infra control.
 2. Provision a dedicated API token for n8n with workflow CRUD only.
-3. Provision a dedicated API token for Flowise with chatflow CRUD only.
-4. Create a read-only Supabase key for metadata queries (no writes).
-5. Build a docs index from `docs/` and `README.md` for RAG answers.
-6. Add an approval gate (UI prompt or webhook) for any write action.
-7. Log requests and actions to Langfuse for traceability.
-8. Validate with a dry-run workflow creation before enabling live writes.
+3. Create a read-only Supabase key for metadata queries (no writes).
+4. Build a docs index from `docs/` and `README.md` for RAG answers.
+5. Add an approval gate (UI prompt or webhook) for any write action.
+6. Log requests and actions to Langfuse for traceability.
+7. Validate with a dry-run workflow creation before enabling live writes.
 
 ### Jarvis threat model (student-friendly)
 
@@ -411,7 +404,7 @@ Primary threats to guard against:
 Mitigations to apply:
 
 - Enforce read-only defaults and explicit approval for writes.
-- Scope API tokens to workflow/chatflow CRUD only; block credential endpoints.
+- Scope API tokens to workflow CRUD only; block credential endpoints.
 - Keep secrets in environment variables, never return them in responses.
 - Use allowlists for domains and tool calls; deny anything outside scope.
 - Log all tool calls in Langfuse and review periodically.
@@ -440,18 +433,16 @@ sequenceDiagram
   participant Jarvis
   participant Approver as Human Approver
   participant n8nAPI
-  participant FlowiseAPI
 
   Student->>Jarvis: "Create a new n8n workflow"
   Jarvis->>Jarvis: Draft workflow JSON
   Jarvis->>Approver: Request approval with diff/summary
   Approver-->>Jarvis: Approve or reject
   Jarvis->>n8nAPI: Create workflow (if approved)
-  Jarvis->>FlowiseAPI: Create chatflow (if approved)
   Jarvis-->>Student: Report result + link
 ```
 
-This approval flow keeps Jarvis fast for drafting but safe for execution. It also gives the student a clear checkpoint where humans review changes before anything is written to n8n or Flowise.
+This approval flow keeps Jarvis fast for drafting but safe for execution. It also gives the student a clear checkpoint where humans review changes before anything is written to n8n.
 
 ## Recommendations
 
@@ -547,7 +538,7 @@ Keep this nearby. Start with the "Quick triage" steps, then follow the specific 
 
 ### Incident: Workflow creation or API calls failing
 
-1. Check n8n or Flowise logs.
+1. Check n8n or n8n-mcp logs.
 2. Confirm API tokens and scopes.
 3. Verify that Caddy routes to the correct internal hostnames.
 

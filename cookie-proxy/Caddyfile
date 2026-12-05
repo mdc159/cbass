@@ -4,10 +4,10 @@
 #    in to it. Every service has /__cbass/login, which (only with that cookie)
 #    signs you in and opens the app. Basic-auth services (Supabase Studio, Kali)
 #    get their Authorization header injected while the cookie is present.
-# 2. Cookie isolation: Open WebUI, Flowise and the MinIO console all use a
-#    session cookie named "token". Every service shares one hostname on the
-#    tailnet and browsers share cookies across ports, so Open WebUI's and
-#    MinIO's are renamed (ow_token / mn_token). Flowise keeps "token".
+# 2. Cookie isolation: Open WebUI and the MinIO console both use a session
+#    cookie named "token". Every service shares one hostname on the tailnet
+#    and browsers share cookies across ports, so both are renamed
+#    (ow_token / mn_token).
 {
 	admin off
 	auto_https off
@@ -49,13 +49,6 @@
 			header_up Cookie "ow_token=" "token="
 			header_down Set-Cookie "^token=" "ow_token="
 		}
-	}
-}
-
-:11003 {
-	import autologin flowise
-	handle {
-		reverse_proxy flowise:3001
 	}
 }
 

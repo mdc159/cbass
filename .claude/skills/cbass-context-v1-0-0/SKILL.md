@@ -1,6 +1,6 @@
 ---
 name: cbass-context-v1-0-0
-description: Provide concise CBass repo onboarding context and a fast-start workflow. Use when starting work in the cbass repo, onboarding a fresh agent, or needing a quick summary of architecture, services, deployment, and operations with optional focus areas (deploy, services, ops, n8n, flowise).
+description: Provide concise CBass repo onboarding context and a fast-start workflow. Use when starting work in the cbass repo, onboarding a fresh agent, or needing a quick summary of architecture, services, deployment, and operations with optional focus areas (deploy, services, ops, n8n).
 ---
 
 # CBass Context Snapshot
@@ -24,8 +24,7 @@ Use these paths when the user gives a focus area:
 - **deploy**: `@docs/deployment/README.md`, `@docs/deployment/vps-setup.md`, `@docs/deployment/local-dev.md`
 - **services**: `@docs/services/README.md`, then the specific service page
 - **ops**: `@docs/operations/README.md`, `@docs/operations/common-tasks.md`, `@docs/operations/troubleshooting.md`
-- **n8n**: `@docs/services/n8n.md`, `@n8n_pipe.py`, `@CLAUDE.md` (MCP notes)
-- **flowise**: `@docs/services/flowise.md`, `@flowise/` directory listing
+- **n8n**: `@docs/services/n8n.md`, `@docs/services/n8n-mcp.md`, `@n8n_pipe.py`, `@n8n_mcp.py`, `@CLAUDE.md` (MCP notes)
 
 ## Output Format
 

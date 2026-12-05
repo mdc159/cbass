@@ -12,7 +12,6 @@ Load project context to work effectively on the CBass self-hosted AI stack.
 
 - `/onboard` - Full project context
 - `/onboard n8n` - Focus on n8n workflows
-- `/onboard flowise` - Focus on Flowise chatflows
 - `/onboard deploy` - Focus on deployment
 - `/onboard data` - Focus on data layer
 
@@ -39,23 +38,14 @@ Read:
 1. **@docs/services/n8n.md** - n8n documentation
 2. **@CLAUDE.md** - Known credential IDs and MCP issues
 3. **@n8n_pipe.py** - Open WebUI integration
+4. **@docs/services/n8n-mcp.md** - n8n-mcp documentation
+5. **@n8n_mcp.py** - n8n-mcp setup script
 
 Summarize n8n-specific:
 - Credential configuration (container names)
 - Pre-built workflows in `n8n/backup/workflows/`
 - Known MCP tool issues
-
-### Flowise Focus
-
-Read:
-1. **@docs/services/flowise.md** - Flowise documentation
-2. **@CLAUDE.md** - Import/export issues
-3. List files in `flowise/` directory
-
-Summarize Flowise-specific:
-- Import methods (Settings > Load Data recommended)
-- ExportData vs raw format
-- `wrap_flowise.ps1` usage
+- n8n-mcp endpoint and client registration (Claude Code, Open WebUI)
 
 ### Deployment Focus
 

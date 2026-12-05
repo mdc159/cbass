@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
 
-const VALID_CONTAINERS = ["open-webui", "n8n", "flowise", "langfuse-web"]
+const VALID_CONTAINERS = ["open-webui", "n8n", "langfuse-web"]
 const UPDATE_TOKEN = "cbass-update-secret-2026"
 
 export async function POST(request: Request) {

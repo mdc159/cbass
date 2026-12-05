@@ -32,7 +32,7 @@ New to CBass? Follow these guides in order:
 
 CBass includes multiple integrated services. See the [Services Index](./services/README.md) for the complete inventory.
 
-**Core Services**: [n8n](./services/n8n.md) | [Flowise](./services/flowise.md) | [Open WebUI](./services/open-webui.md) | [Ollama](./services/ollama.md)
+**Core Services**: [n8n](./services/n8n.md) | [n8n-mcp](./services/n8n-mcp.md) | [Open WebUI](./services/open-webui.md) | [Ollama](./services/ollama.md)
 
 **Data Layer**: [Supabase](./services/supabase.md) | [Qdrant](./services/qdrant.md) | [Neo4j](./services/neo4j.md)
 

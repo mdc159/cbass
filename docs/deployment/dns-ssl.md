@@ -21,7 +21,6 @@ Add these A records in your DNS provider (Route 53, Cloudflare, etc.):
 | `www.cbass.space` | A | VPS_IP | 300 |
 | `n8n.cbass.space` | A | VPS_IP | 300 |
 | `openwebui.cbass.space` | A | VPS_IP | 300 |
-| `flowise.cbass.space` | A | VPS_IP | 300 |
 | `supabase.cbass.space` | A | VPS_IP | 300 |
 | `langfuse.cbass.space` | A | VPS_IP | 300 |
 | `neo4j.cbass.space` | A | VPS_IP | 300 |
@@ -79,7 +78,6 @@ The `Caddyfile` maps subdomains to services:
 | `cbass.space` | dashboard | 3000 |
 | `n8n.cbass.space` | n8n | 5678 |
 | `openwebui.cbass.space` | open-webui | 8080 |
-| `flowise.cbass.space` | flowise | 3001 |
 | `supabase.cbass.space` | kong | 8000 |
 | `langfuse.cbass.space` | langfuse-web | 3000 |
 | `neo4j.cbass.space` | neo4j | 7474 |
@@ -95,7 +93,6 @@ Set these in `.env` for production:
 DASHBOARD_HOSTNAME=cbass.space
 N8N_HOSTNAME=n8n.cbass.space
 WEBUI_HOSTNAME=openwebui.cbass.space
-FLOWISE_HOSTNAME=flowise.cbass.space
 SUPABASE_HOSTNAME=supabase.cbass.space
 LANGFUSE_HOSTNAME=langfuse.cbass.space
 NEO4J_HOSTNAME=neo4j.cbass.space

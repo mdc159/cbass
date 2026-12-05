@@ -7,7 +7,7 @@ Complete reference for all services in the CBass stack.
 | Service | Container | Port | Category | Status |
 |---------|-----------|------|----------|--------|
 | n8n | n8n | 5678 | Core | Production |
-| Flowise | flowise | 3001 | Core | Production |
+| n8n-mcp | n8n-mcp | 3000 | Core | Production |
 | Open WebUI | open-webui | 8080 | Core | Production |
 | Ollama | ollama | 11434 | Core | Production |
 | Supabase | kong | 8000 | Data | Production |
@@ -28,7 +28,6 @@ Complete reference for all services in the CBass stack.
 | Dashboard | https://cbass.space |
 | n8n | https://n8n.cbass.space |
 | Open WebUI | https://openwebui.cbass.space |
-| Flowise | https://flowise.cbass.space |
 | Supabase | https://supabase.cbass.space |
 | Langfuse | https://langfuse.cbass.space |
 | Neo4j | https://neo4j.cbass.space |
@@ -41,7 +40,7 @@ Complete reference for all services in the CBass stack.
 |---------|-----|
 | n8n | http://localhost:5678 |
 | Open WebUI | http://localhost:8080 |
-| Flowise | http://localhost:3001 |
+| n8n-mcp (MCP endpoint) | http://127.0.0.1:3001/mcp |
 | Supabase | http://localhost:8000 |
 | Neo4j | http://localhost:7474 |
 | Langfuse | http://localhost:3000 |
@@ -69,20 +68,21 @@ Complete reference for all services in the CBass stack.
 
 ---
 
-### Flowise (Visual AI Builder)
+### n8n-mcp (MCP Server for n8n)
 
-**Purpose**: No-code AI agent and chatbot creation
+**Purpose**: Lets Claude Code and Open WebUI build, validate, and operate n8n workflows over MCP
 
 **Key Files**:
-- `docs/services/flowise.md` - Full documentation
-- `flowise/` - Pre-built tools and chatflows
-- `wrap_flowise.ps1` - Import format converter
+- `docs/services/n8n-mcp.md` - Full documentation
+- `n8n-mcp/Dockerfile` - Image build (upstream czlonkowski/n8n-mcp, pinned 2.106.0)
+- `n8n_mcp.py` - Setup: token, n8n API key, container start, client registration
+- `.claude/skills/n8n-mcp-skills/` - Vendored n8n skills
 
-**Import Methods**:
-| Method | Location | Format | Saves |
-|--------|----------|--------|-------|
-| Load Data | Settings > Load Data | ExportData | Yes |
-| Load Chatflow | Canvas > Settings | Raw | No |
+**Endpoints** (bearer token `N8N_MCP_AUTH_TOKEN`; no public subdomain):
+| Client | URL |
+|--------|-----|
+| Claude Code (host, private mode) | `http://127.0.0.1:3001/mcp` |
+| Open WebUI (Docker network) | `http://n8n-mcp:3000/mcp` |
 
 ---
 
@@ -226,9 +226,8 @@ docker compose -p localai restart searxng
 
 | Service | Biology Use Case |
 |---------|------------------|
-| n8n | Automate PubMed monitoring, parse papers |
-| Flowise | Biology study assistants, flashcards |
-| Open WebUI | Chat with textbooks, explain concepts |
+| n8n | Automate PubMed monitoring, parse papers, generate flashcards |
+| Open WebUI | Chat with textbooks, explain concepts, biology study assistants |
 | Ollama | Local inference for privacy |
 | Supabase | Experimental data, species databases |
 | Qdrant | Semantic search over papers |

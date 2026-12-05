@@ -90,7 +90,6 @@ LIMIT 5;
 | Service | How to Connect |
 |---------|----------------|
 | n8n | Postgres credential, host: `db`, port: 5432 |
-| Flowise | PostgreSQL connection string |
 | Direct (in Docker network) | `postgresql://postgres:PASSWORD@db:5432/postgres` |
 | Direct (from Docker host) | `postgresql://postgres:PASSWORD@localhost:15432/postgres` (session pooler; use port 6543 for transaction mode) |
 

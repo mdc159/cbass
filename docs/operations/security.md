@@ -86,7 +86,7 @@ Only through Caddy reverse proxy:
 |---------|----------------|
 | n8n | User accounts (first user = admin) |
 | Open WebUI | User accounts |
-| Flowise | Optional username/password |
+| n8n-mcp | Bearer token (`N8N_MCP_AUTH_TOKEN`) |
 | Supabase | Dashboard username/password |
 | Neo4j | Username/password from NEO4J_AUTH |
 | Langfuse | User accounts |

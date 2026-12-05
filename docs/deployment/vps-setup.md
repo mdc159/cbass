@@ -21,7 +21,6 @@ Add A records pointing to your VPS IP:
 | `www.cbass.space` | A | YOUR_VPS_IP | 300 |
 | `n8n.cbass.space` | A | YOUR_VPS_IP | 300 |
 | `openwebui.cbass.space` | A | YOUR_VPS_IP | 300 |
-| `flowise.cbass.space` | A | YOUR_VPS_IP | 300 |
 | `supabase.cbass.space` | A | YOUR_VPS_IP | 300 |
 | `langfuse.cbass.space` | A | YOUR_VPS_IP | 300 |
 | `neo4j.cbass.space` | A | YOUR_VPS_IP | 300 |
@@ -109,7 +108,6 @@ ENCRYPTION_KEY=
 DASHBOARD_HOSTNAME=cbass.space
 N8N_HOSTNAME=n8n.cbass.space
 WEBUI_HOSTNAME=openwebui.cbass.space
-FLOWISE_HOSTNAME=flowise.cbass.space
 SUPABASE_HOSTNAME=supabase.cbass.space
 LANGFUSE_HOSTNAME=langfuse.cbass.space
 NEO4J_HOSTNAME=neo4j.cbass.space
@@ -146,7 +144,7 @@ docker compose -p localai ps
 ```
 
 Expected output shows all services as "Up":
-- n8n, open-webui, flowise, ollama
+- n8n, n8n-mcp, open-webui, ollama
 - api-gw (Envoy gateway), db, qdrant, neo4j
 - caddy, langfuse-web, searxng, kali
 

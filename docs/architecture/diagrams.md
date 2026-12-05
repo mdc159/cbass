@@ -16,7 +16,7 @@ flowchart LR
         Dashboard["Next.js dashboard"]
         WebUI["Open WebUI"]
         N8N["n8n"]
-        Flowise["Flowise"]
+        N8NMCP["n8n-mcp"]
         Gateway["Supabase API gateway"]
         SupabaseDB[("Supabase Postgres: db")]
         Qdrant[("Qdrant")]
@@ -25,14 +25,16 @@ flowchart LR
         Utilities["SearXNG and Kali"]
     end
 
-    Entry --> Dashboard & WebUI & N8N & Flowise & Gateway & Neo4j & Langfuse & Utilities
+    Entry --> Dashboard & WebUI & N8N & Gateway & Neo4j & Langfuse & Utilities
+    ClaudeCode["Claude Code on Docker host"] -->|"MCP at 127.0.0.1:3001/mcp, private mode"| N8NMCP
+    WebUI -->|"MCP tool server"| N8NMCP
+    N8NMCP -->|"n8n API"| N8N
     Dashboard -->|"Auth via configured Supabase URL"| Gateway
     N8N -->|"Application database"| SupabaseDB
     WebUI -->|"Configured Ollama endpoint"| Ollama["Ollama: container or host"]
     WebUI -.->|"Optional Python pipe"| N8N
     N8N -.->|"Workflow model nodes"| Ollama
     N8N -.->|"Workflow retrieval nodes"| Qdrant
-    Flowise -.->|"Chatflow model nodes"| Ollama
 ```
 
 ## 2. Network and Routing
@@ -60,6 +62,7 @@ flowchart LR
         Local -->|"127.0.0.1:6901 over HTTPS"| PrivateKali["kali:6901"]
         Local -->|"127.0.0.1:18000 (CBASS_SUPABASE_HTTP_PORT)"| PrivateDB["Supabase gateway api-gw:8000"]
         Local -->|"127.0.0.1:15432 session / 6543 transaction"| PrivatePooler["Supavisor"]
+        MCPClient["MCP client on Docker host"] -->|"127.0.0.1:3001/mcp with bearer token"| PrivateMCP["n8n-mcp:3000"]
     end
 ```
 
@@ -69,14 +72,14 @@ See [Networking](./networking.md#subdomain-routing-production) for the hostname 
 
 **[Open in FigJam](https://www.figma.com/online-whiteboard/create-diagram/040aa88a-f9b6-46ab-9c50-2b943ccd8993?utm_source=other&utm_content=edit_in_figjam)**
 
-n8n uses the Supabase database for application state. Langfuse has a separate Postgres service and its own storage dependencies. Open WebUI and Flowise retain application data in their own volumes; importing a workflow can add other dependencies.
+n8n uses the Supabase database for application state. Langfuse has a separate Postgres service and its own storage dependencies. Open WebUI and n8n-mcp retain application data in their own volumes; importing a workflow can add other dependencies.
 
 ```mermaid
 flowchart LR
     N8N["n8n"] -->|"Workflows, credentials, executions"| SupabaseDB[("Supabase Postgres: db")]
     N8N -->|"Local instance state"| N8NVolume[("n8n_storage")]
     WebUI["Open WebUI"] --> WebUIVolume[("open-webui")]
-    Flowise["Flowise"] --> FlowiseVolume[("flowise")]
+    N8NMCP["n8n-mcp"] --> N8NMCPVolume[("n8n_mcp_data")]
 
     subgraph Observability["Langfuse storage"]
         Langfuse["Langfuse web and worker"]
@@ -95,7 +98,7 @@ flowchart LR
 | `ollama_storage` | ollama | `/root/.ollama` | Downloaded model weights |
 | `qdrant_storage` | qdrant | `/qdrant/storage` | Vector embeddings and indexes |
 | `open-webui` | open-webui | `/app/backend/data` | Chat history, user settings |
-| `flowise` | flowise | `/root/.flowise` | Chatflow definitions, uploads |
+| `n8n_mcp_data` | n8n-mcp | `/app/data` | n8n-mcp server data |
 | `langfuse_postgres_data` | postgres | `/var/lib/postgresql/data` | Langfuse application state |
 | `langfuse_clickhouse_data` | clickhouse | `/var/lib/clickhouse` | Analytics events |
 | `langfuse_clickhouse_logs` | clickhouse | `/var/log/clickhouse-server` | ClickHouse logs |
@@ -141,7 +144,7 @@ sequenceDiagram
 
 ### Ollama Configuration (Apple Silicon)
 
-With `--profile none` and the private override, Open WebUI is configured to reach native Ollama at `host.docker.internal:11434`. For that setup, configure n8n and Flowise model connections to use the host endpoint too. Docker Ollama profiles use `ollama:11434` on the Compose network. See [Ollama on Apple Silicon](../services/ollama.md#apple-silicon-m-series-macs) for native setup.
+With `--profile none` and the private override, Open WebUI is configured to reach native Ollama at `host.docker.internal:11434`. For that setup, configure n8n model connections to use the host endpoint too. Docker Ollama profiles use `ollama:11434` on the Compose network. See [Ollama on Apple Silicon](../services/ollama.md#apple-silicon-m-series-macs) for native setup.
 
 ## 5. Update and Deploy Pipeline
 
@@ -183,7 +186,6 @@ For code changes, update the checkout before running the launcher. The dashboard
 |---------|---------------|--------------|
 | Open WebUI | `open-webui` | Dashboard button |
 | n8n | `n8n` | Dashboard button |
-| Flowise | `flowise` | Dashboard button |
 | Langfuse | `langfuse-web` | Dashboard button |
 
 The updater image contains the Docker CLI and Compose plugin. It uses the host Docker socket and the mode-specific `COMPOSE_FILE` from the Compose override.
@@ -215,5 +217,6 @@ flowchart LR
 - [`docker-compose.yml`](../../docker-compose.yml) — services, profiles, volumes, and the included upstream Supabase Compose file with the private Supabase port override.
 - [`Caddyfile`](../../Caddyfile), [private override](../../docker-compose.override.private.yml), and [public override](../../docker-compose.override.public.yml) — browser entry points and dashboard service URLs; the public override also resets the `api-gw` and `supavisor` host ports.
 - [`start_services.py`](../../start_services.py) and [private Supabase override](../../docker-compose.override.private.supabase.yml) — startup order and Supabase loopback port bindings.
+- [`n8n_mcp.py`](../../n8n_mcp.py) and [`n8n-mcp/Dockerfile`](../../n8n-mcp/Dockerfile) — n8n-mcp image settings, token and API key setup, and client registration.
 - [`n8n_pipe.py`](../../n8n_pipe.py) and [n8n workflow exports](../../n8n-tool-workflows/) — webhook contract and examples of model, retrieval, and storage integrations.
 - [`dashboard/lib/services.ts`](../../dashboard/lib/services.ts), [update route](../../dashboard/app/api/update/route.ts), [webhook definition](../../scripts/hooks.json), and [update script](../../scripts/update-container.sh) — dashboard links, allowed updates, and container recreation.

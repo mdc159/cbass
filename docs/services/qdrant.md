@@ -73,7 +73,6 @@ curl "http://localhost:6333/collections"
 | Service | Configuration |
 |---------|---------------|
 | n8n | Qdrant credential: URL `http://qdrant:6333` |
-| Flowise | Qdrant node: URL `http://qdrant:6333` |
 | LangChain | `QdrantClient(host="qdrant", port=6333)` |
 
 ## Vector Dimensions

@@ -205,7 +205,7 @@ RETURN target.name
 
 ### 10. Lab Notebook Assistant
 
-**Tools**: Flowise + Supabase + Ollama
+**Tools**: Open WebUI + n8n + Supabase + Ollama
 
 **Goal**: AI-powered lab notebook that tracks experiments
 
@@ -221,9 +221,8 @@ RETURN target.name
 
 | Tool | Biology Projects |
 |------|------------------|
-| **Open WebUI** | Study Q&A, concept explanations, quiz prep |
-| **n8n** | Paper monitoring, data pipelines, automated flashcards |
-| **Flowise** | Study chatbots, flashcard generators, lab assistants |
+| **Open WebUI** | Study Q&A, concept explanations, quiz prep, study chatbots |
+| **n8n** | Paper monitoring, data pipelines, automated flashcards, lab assistants |
 | **Supabase** | Species databases, experiment logs, paper metadata |
 | **Qdrant** | Semantic paper search, concept similarity, RAG |
 | **Neo4j** | Gene networks, metabolic pathways, taxonomies |

@@ -120,7 +120,6 @@ The main control panel showing all services:
 |---------|-------------|-----|------|
 | n8n | Workflow Automation | https://n8n.cbass.space | 🤖 |
 | Open WebUI | AI Chat Interface | https://openwebui.cbass.space | 💬 |
-| Flowise | Visual AI Builder | https://flowise.cbass.space | 🔄 |
 | OpenCode | AI Code Assistant | https://opencode.cbass.space | 🧠 |
 | Supabase | Database & Backend | https://supabase.cbass.space | 🗄️ |
 | Langfuse | LLM Observability | https://langfuse.cbass.space | 📊 |
@@ -131,7 +130,6 @@ The main control panel showing all services:
 **Updatable containers:**
 - Open WebUI (`open-webui`)
 - n8n (`n8n`)
-- Flowise (`flowise`)
 - Langfuse (`langfuse-web`)
 
 ---
@@ -150,7 +148,7 @@ Checks all 9 services with HEAD requests (5 second timeout).
   "services": [
     { "name": "n8n", "status": "online" },
     { "name": "Open WebUI", "status": "online" },
-    { "name": "Flowise", "status": "offline" }
+    { "name": "Langfuse", "status": "offline" }
   ]
 }
 ```
@@ -170,7 +168,7 @@ Triggers container updates via internal webhook service.
 { "container": "open-webui" }
 ```
 
-**Valid containers:** `open-webui`, `n8n`, `flowise`, `langfuse-web`
+**Valid containers:** `open-webui`, `n8n`, `langfuse-web`
 
 **Response:**
 ```json

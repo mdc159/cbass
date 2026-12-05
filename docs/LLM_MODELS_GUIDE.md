@@ -200,7 +200,7 @@ The `nomic-embed-text` model converts text into numbers (vectors) for:
 - RAG (Retrieval Augmented Generation)
 - Finding similar documents
 
-This is used by n8n and Flowise for the AI agent workflows that search through documents.
+This is used by n8n for the AI agent workflows that search through documents.
 
 ## Useful Commands Reference
 

@@ -9,7 +9,7 @@ CBass is a self-hosted AI Docker Compose orchestration platform - a fork/enhance
 **This site serves as an educational tutorial platform for teaching AI tools and services.**
 
 The primary learner is studying **biology**, so projects and examples should interweave:
-- Learning how to use the AI/automation tools (n8n, Flowise, Open WebUI, etc.)
+- Learning how to use the AI/automation tools (n8n, Open WebUI, etc.)
 - Applying them to biology-related problems and workflows
 
 ### Biology + AI Project Ideas
@@ -20,7 +20,7 @@ The primary learner is studying **biology**, so projects and examples should int
 | **Open WebUI + Ollama** | Chat with biology textbooks, explain complex concepts, quiz preparation |
 | **Neo4j** | Build knowledge graphs of metabolic pathways, gene interactions, taxonomies |
 | **Supabase** | Store and query experimental data, species databases, lab inventory |
-| **Flowise** | Create study assistants, flashcard generators, concept explainers |
+| **n8n-mcp** | Have an AI assistant build and debug n8n workflows (e.g., a flashcard generator) from a plain-language description |
 | **SearXNG** | Privacy-focused research searches across academic sources |
 | **Qdrant** | Semantic search over biology papers, find similar research |
 | **Langfuse** | Track learning progress, analyze chat interactions |
@@ -53,7 +53,6 @@ Use the `/onboard` command to quickly load project context:
 ```
 /onboard           # Full project context
 /onboard n8n       # Focus on n8n workflows
-/onboard flowise   # Focus on Flowise
 /onboard deploy    # Focus on deployment
 /onboard data      # Focus on data layer
 ```
@@ -71,16 +70,7 @@ For a shorter snapshot, use `/cbass-context` (focus areas: deploy, services, ops
 - [ ] First biology project: Build a simple n8n workflow
 
 ### Completed
-- [x] Add node building tools to flowise-enhanced MCP server
-  - [x] Added 4 new tools: `list_node_types`, `get_node_schema`, `create_node`, `create_edge`
-  - [x] Nodes can now be built programmatically with full UI schema
-- [x] Fork n8n-mcp to add credential management tools (see `docs/n8n-mcp-credential-tools.md`)
-  - [x] Added 5 credential tools: list, get, schema, test, assign
-  - [x] Set up as git submodule in `vendor/n8n-mcp`
-- [x] MCP servers configured and working
-  - [x] n8n-mcp configured (forked with credential tools)
-  - [x] mcp-flowise configured
-  - [x] flowise-enhanced local MCP server created (11 tools total)
+- [x] Local stack: Flowise removed; n8n-mcp container and n8n skills installed; Open WebUI connected to n8n through n8n-mcp (2026-12-05)
 - [x] n8n-mcp issues investigated (see `issues/n8n-mcp-issues.md`)
 - [x] Documentation restructured (consolidated 5 deployment guides, added 11 service docs)
 - [x] Onboarding skill created (`/onboard` command)
@@ -119,7 +109,6 @@ These are set in the launchd plist at `~/Library/LaunchAgents/homebrew.mxcl.olla
 |---------|--------------------|
 | Open WebUI | `http://host.docker.internal:11434` (set in `docker-compose.override.private.yml`) |
 | n8n | Credential: Host `host.docker.internal`, Port `11434` |
-| Flowise | Base URL: `http://host.docker.internal:11434` |
 | Direct API | `http://localhost:11434` |
 
 ### Commands
@@ -131,346 +120,36 @@ These are set in the launchd plist at `~/Library/LaunchAgents/homebrew.mxcl.olla
 | `/cbass-ollama "audit"` | Run memory math, optimize model context windows |
 | `/ollama-optimize` | Global model optimization (not CBass-specific) |
 
-## n8n MCP Issues (Needs Fix)
+## n8n MCP Server
 
-The `n8n-mcp` package has several issues discovered during workflow development:
+The local stack runs [czlonkowski/n8n-mcp](https://github.com/czlonkowski/n8n-mcp) as the `n8n-mcp` container. It gives AI assistants node documentation, workflow validation and full management of the n8n instance (workflows, executions, credentials, data tables). Full reference: [docs/services/n8n-mcp.md](docs/services/n8n-mcp.md).
 
-### Issue 1: Incorrect/Non-existent Node Types
+| Item | Value |
+|------|-------|
+| Image | `n8n-mcp/Dockerfile` (upstream `ghcr.io/czlonkowski/n8n-mcp`, version pinned in the `FROM` line) |
+| MCP endpoint (host) | `http://127.0.0.1:3001/mcp` |
+| MCP endpoint (containers) | `http://n8n-mcp:3000/mcp` |
+| Auth | Bearer token `N8N_MCP_AUTH_TOKEN` (env file) |
+| n8n access | `N8N_API_URL=http://n8n:5678` with `N8N_API_KEY` (env file) |
+| Setup script | `n8n_mcp.py` (run by `start_services.py`; also runs alone) |
 
-The MCP returns node information for types that don't exist or have incorrect capabilities:
-
-| Claimed Node | Issue |
-|--------------|-------|
-| `@n8n/n8n-nodes-langchain.googleGemini` | Does NOT exist - only `lmChatGoogleGemini` exists |
-| Image operations (`resource: "image"`, `operation: "analyze"`) | Not available on any Gemini node |
-
-**Workaround**: Use `search_nodes` to verify node existence before using. The only Google Gemini node available is `@n8n/n8n-nodes-langchain.lmChatGoogleGemini` (a language model node for agents/chains).
-
-### Issue 2: Credential Management Tools - PARTIALLY WORKING
-
-**Status**: ⚠️ Partially fixed (see `docs/n8n-mcp-credential-tools.md`)
-
-The forked n8n-mcp in `vendor/n8n-mcp` adds 5 credential management tools, but **n8n's Public API intentionally blocks GET requests to `/credentials` endpoints for security**:
-
-| Tool | Status | Notes |
-|------|--------|-------|
-| `n8n_list_credentials` | ❌ Blocked | n8n API returns "GET method not allowed" |
-| `n8n_get_credential` | ❌ Blocked | n8n API returns "GET method not allowed" |
-| `n8n_get_credential_schema` | ✅ Works | Uses local data, not API |
-| `n8n_test_credential` | ❌ Blocked | Depends on blocked GET endpoint |
-| `n8n_assign_credential` | ✅ Works | Skips validation, uses known credential IDs |
-
-**Workaround**: Use the manual credential registry below with `n8n_assign_credential`:
-```
-n8n_assign_credential({
-  workflowId: "CYfLRw6IPTJ7tfcD",
-  nodeName: "OpenAI Chat Model",
-  credentialId: "t6PNOhqfMP9ssxHr",
-  credentialType: "openAiApi",
-  credentialName: "OpenAI API"  // optional display name
-})
-```
-
-### Known Credential IDs (CBass Instance)
-
-| Service | Credential ID | Credential Type |
-|---------|---------------|-----------------|
-| OpenAI | `t6PNOhqfMP9ssxHr` | `openAiApi` |
-| Google Gemini | `UwcFmvOdHdi8YhPh` | `googlePalmApi` |
-
-## Flowise MCP Server
-
-Unified local MCP server for all Flowise operations - chatflow querying, workflow management, and validation.
-
-### Quick Reference
-
-| Tool | Purpose | Key Parameters |
-|------|---------|----------------|
-| `list_node_types` | Get catalog of available nodes | `category`, `search`, `refresh` |
-| `get_node_schema` | Get complete schema for a node type | `node_name`, `summary` |
-| `create_node` | Build properly structured node from schema | `node_name`, `position`, `inputs`, `index` |
-| `create_edge` | Build edge between two nodes | `source_node`, `target_node`, `target_input` |
-| `create_prediction` | Send questions to chatflows | `question`, `chatflow_id`, `history` |
-| `list_chatflows` | List all chatflows | None |
-| `get_chatflow` | Get chatflow details | `chatflow_id` |
-| `validate_workflow` | Local + server-side validation | `workflow`, `chatflow_id`, `strict` |
-| `wrap_workflow` | Convert raw workflow to ExportData | `workflow`, `name`, `generate_id` |
-| `create_chatflow` | Create workflow via API | `workflow`, `name`, `deployed`, `validate_first` |
-| `import_workflow` | Import ExportData via API | `exportdata` |
-
-### Tool Details
-
-#### `list_node_types`
-
-Get catalog of available Flowise node types with basic metadata. Use to discover what nodes are available for building workflows.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `category` | string | No | Filter by category (e.g., 'Chat Models', 'Agents', 'Tools', 'Memory') |
-| `search` | string | No | Search nodes by name, label, or description |
-| `refresh` | boolean | No | Force refresh from API (default: use cache) |
-
-**Example:**
-```json
-{
-  "category": "Chat Models"
-}
-```
-
-**Returns:** List of nodes with `name`, `label`, `category`, `description`, `version`, `baseClasses`, plus `available_categories` list.
-
-#### `get_node_schema`
-
-Get complete schema for a specific Flowise node type. Returns inputParams, inputAnchors, outputAnchors needed for building nodes.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `node_name` | string | Yes | Node name (e.g., 'chatOllama', 'toolAgent', 'bufferMemory') |
-| `summary` | boolean | No | Return simplified summary instead of full schema |
-
-**Example:**
-```json
-{
-  "node_name": "chatOllama",
-  "summary": true
-}
-```
-
-#### `create_node`
-
-Build a properly structured Flowise node instance from schema. Creates a complete node with all required fields for UI rendering.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `node_name` | string | Yes | Node type name (e.g., 'chatOllama', 'toolAgent') |
-| `position` | object | No | Node position `{x: number, y: number}` |
-| `inputs` | object | No | Input values to set (e.g., `{modelName: 'qwen2.5:latest'}`) |
-| `node_id` | string | No | Custom node ID (auto-generated if not provided) |
-| `index` | integer | No | Index for auto-generated ID (e.g., 0 for chatOllama_0) |
-
-**Example:**
-```json
-{
-  "node_name": "chatOllama",
-  "position": {"x": 200, "y": 100},
-  "inputs": {"modelName": "qwen2.5:latest", "temperature": 0.7}
-}
-```
-
-**Returns:** Complete node structure with `inputParams`, `inputAnchors`, `outputAnchors`, and proper IDs for Flowise UI.
-
-#### `create_edge`
-
-Build a properly structured edge connecting two Flowise nodes. Validates anchor compatibility and generates proper handle IDs.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `source_node` | object | Yes | Source node instance (from create_node result) |
-| `target_node` | object | Yes | Target node instance (from create_node result) |
-| `target_input` | string | Yes | Name of input anchor on target (e.g., 'model', 'tools', 'memory') |
-| `source_output` | string | No | Name of output anchor on source (auto-detected if not provided) |
-| `validate_only` | boolean | No | Only validate connection, don't create edge |
-
-**Example:**
-```json
-{
-  "source_node": {"id": "chatOllama_0", "data": {...}},
-  "target_node": {"id": "toolAgent_0", "data": {...}},
-  "target_input": "model"
-}
-```
-
-**Returns:** Edge structure with `source`, `target`, `sourceHandle`, `targetHandle`, plus type compatibility validation.
-
-#### `create_prediction`
-
-Send a question to a Flowise chatflow and get an AI response.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `question` | string | Yes | The question or prompt to send |
-| `chatflow_id` | string | Yes | The chatflow ID to query |
-| `history` | array | No | Conversation history as `[{role, content}, ...]` |
-
-**Example:**
-```json
-{
-  "question": "What is photosynthesis?",
-  "chatflow_id": "abc-123-def"
-}
-```
-
-#### `validate_workflow`
-
-Two-stage validation: fast local checks + optional server-side validation.
-
-**Local validation checks:**
-- `nodes` array exists and non-empty
-- `edges` array exists
-- Each node has: `id`, `type`, `position`, `data`
-- Each edge has: `source`, `target`, `id`
-- Edge source/target nodes exist
-- Flow type detection (CHATFLOW vs AGENTFLOW)
-- AgentFlow: Start node presence
-
-**Example:**
-```json
-{
-  "workflow": {"nodes": [...], "edges": [...]},
-  "strict": true
-}
-```
-
-#### `wrap_workflow`
-
-Converts raw workflow to ExportData format (Python port of `wrap_flowise.ps1`).
-
-**Auto-detection logic:**
-- Has `func`, `schema`, `name` → Tool
-- Any node with `type: "agentFlow"` or `type: "iteration"` → AGENTFLOW
-- Otherwise → CHATFLOW
-
-**Example:**
-```json
-{
-  "workflow": {"nodes": [...], "edges": [...]},
-  "name": "My Biology Chatbot",
-  "generate_id": true
-}
-```
-
-#### `create_chatflow`
-
-Creates workflow via Flowise API with optional validation.
-
-**Example:**
-```json
-{
-  "workflow": {"nodes": [...], "edges": [...]},
-  "name": "Cell Division Tutor",
-  "validate_first": true,
-  "deployed": false
-}
-```
-
-#### `import_workflow`
-
-Imports full ExportData via Flowise API (equivalent to Settings → Load Data).
-
-**Example:**
-```json
-{
-  "exportdata": {
-    "ChatFlow": [...],
-    "AgentFlowV2": [...],
-    "Tool": [...],
-    ...
-  }
-}
-```
-
-### Configuration
-
-Located in `.mcp.json`:
-```json
-"flowise": {
-  "command": "python",
-  "args": ["-m", "mcp_flowise_enhanced"],
-  "cwd": "X:\\GitHub\\CBass\\mcp\\flowise-enhanced",
-  "env": {
-    "FLOWISE_API_KEY": "...",
-    "FLOWISE_API_ENDPOINT": "https://flowise.cbass.space"
-  }
-}
-```
-
-### Setup
+`n8n_mcp.py` generates the token, creates the n8n API key, starts the container, registers the server in Open WebUI (Admin Settings > External Tools) and writes the `n8n-mcp` entry into `.mcp.json` for Claude Code. Every step is skipped when already done, so rerunning is safe:
 
 ```bash
-cd mcp/flowise-enhanced
-pip install -e .
-# Then restart Claude Code
+python n8n_mcp.py --env-file .env.local
 ```
 
-### Biology Applications
+To upgrade, change the version in `n8n-mcp/Dockerfile` and rerun the script.
 
-| Use Case | How |
-|----------|-----|
-| Quick biology Q&A | Query a biology-tuned chatflow with `create_prediction` |
-| Test chatflows | Verify chatflow works before UI testing |
-| Batch questions | Script multiple questions to a chatflow |
-| Create study assistants | Use `create_chatflow` to build new chatflows programmatically |
+### n8n Skills
 
-## Flowise Issues
+`.claude/skills/n8n-mcp-skills/` holds the companion skills from [czlonkowski/n8n-skills](https://github.com/czlonkowski/n8n-skills) (version in `.claude-plugin/plugin.json`). Claude Code loads them as `n8n-mcp-skills:<skill>`. Start with `using-n8n-mcp-skills`, which routes to the others. To upgrade, replace the `skills/` and `.claude-plugin/` folders with the ones from a newer upstream release. The upstream hooks layer and its `mcp.json` (which points at the hosted n8n-mcp.com service) are left out on purpose: the stack uses its own server.
 
-### UI Import Fix Applied
+### Usage Notes
 
-The Flowise UI "Load Chatflow" feature was failing silently due to volume permissions and upload size limits. The following fixes were applied:
-
-**Changes made**:
-1. **Named volume**: Changed from `~/.flowise:/root/.flowise` to `flowise:/root/.flowise` (uses Docker named volume, fixes UID/GID mismatch)
-2. **File size limit**: Added `FLOWISE_FILE_SIZE_LIMIT=50mb` environment variable
-3. **Caddy body limit**: Added `request_body { max_size 50MB }` to Caddyfile for Flowise route
-
-**VPS Migration Required**: When deploying to VPS, existing Flowise data needs to be migrated:
-```bash
-# 1. Backup existing data before deployment
-cp -r ~/.flowise ~/flowise-backup-$(date +%Y%m%d)
-
-# 2. After git pull and restart, if Flowise appears empty:
-docker volume inspect localai_flowise
-sudo cp -r ~/flowise-backup-*/* /var/lib/docker/volumes/localai_flowise/_data/
-sudo chown -R 1000:1000 /var/lib/docker/volumes/localai_flowise/_data/
-docker compose -p localai restart flowise
-```
-
-### Import Methods
-
-Flowise has two different import mechanisms:
-
-| Method | Location | Format Required | Saves to DB | Notes |
-|--------|----------|-----------------|-------------|-------|
-| **Load Data** | Settings → Load Data | ExportData (15 arrays) | YES | **RECOMMENDED** |
-| **Load Chatflow** | Canvas → Settings → Load | Raw `{nodes, edges}` | NO | Errors silently, canvas only |
-
-**Recommendation**: Always use **Settings → Load Data** for reliable imports. The "Load Chatflow" button only loads into the visual canvas without saving, and errors fail silently.
-
-### ExportData Format
-
-The full ExportData format (used by "Export All" and "Load Data"):
-
-```json
-{
-  "AgentFlow": [],
-  "AgentFlowV2": [{ "id": "uuid", "name": "...", "flowData": "stringified JSON", "type": "AGENTFLOW" }],
-  "ChatFlow": [{ "id": "uuid", "name": "...", "flowData": "stringified JSON", "type": "CHATFLOW" }],
-  "Tool": [{ "name": "...", "description": "...", "schema": "...", "func": "..." }],
-  ...15 total arrays...
-}
-```
-
-### Wrapper Script
-
-The `wrap_flowise.ps1` script converts raw workflow files to ExportData format:
-
-```powershell
-# Convert all files in directory (creates flowise-import.json)
-.\wrap_flowise.ps1 -Path "flowise"
-
-# Convert single file (creates *-exportdata.json)
-.\wrap_flowise.ps1 -Path "flowise\MyWorkflow.json"
-
-# Then import via: Settings → Load Data
-```
-
-**Auto-detection**: The script detects flow type based on node types:
-- Nodes with `type: "agentFlow"` or `type: "iteration"` → AgentFlowV2
-- Nodes with `type: "customNode"` → ChatFlow
-- Files with `func` and `schema` → Tool
-
-### Template Import Note
-
-The `flowise-masterclass` templates use invalid model names like `gpt-4.1-mini` (doesn't exist). Fixed version uses `gpt-4o-mini`.
+- Verify a node type with `search_nodes` before using it. For Google Gemini, the node is `@n8n/n8n-nodes-langchain.lmChatGoogleGemini`.
+- Manage credentials with `n8n_manage_credentials`. n8n never returns stored secret values through its API.
+- In Open WebUI, enable the `n8n` tool server in a chat (the tools menu under the message box) with a model that supports native function calling.
 
 ## Infrastructure
 
@@ -490,7 +169,7 @@ The `flowise-masterclass` templates use invalid model names like `gpt-4.1-mini` 
 | `www.cbass.space` | Redirect to cbass.space | Running |
 | `n8n.cbass.space` | n8n Workflow Automation | Running |
 | `openwebui.cbass.space` | Open WebUI Chat | Running |
-| `flowise.cbass.space` | Flowise Visual Builder | Running |
+| `flowise.cbass.space` | Flowise Visual Builder | Running (VPS only; not part of the local stack) |
 | `supabase.cbass.space` | Supabase Studio | Running |
 | `langfuse.cbass.space` | Langfuse Observability | Running |
 | `neo4j.cbass.space` | Neo4j Browser | Running |
@@ -513,7 +192,7 @@ The `flowise-masterclass` templates use invalid model names like `gpt-4.1-mini` 
 | **Open WebUI** | 8080 | Chat interface for LLMs |
 | **Supabase** | 8000 | Postgres DB, vector store (pgvector), auth |
 | **Ollama** | 11434 | Local LLM inference |
-| **Flowise** | 3000 | Visual no-code AI builder |
+| **n8n-mcp** | 3001 (local) | MCP server: AI assistants build and operate n8n workflows |
 | **Qdrant** | 6333 | Vector database for RAG |
 | **Neo4j** | 7474/7687 | Knowledge graphs |
 | **SearXNG** | 8081 | Meta search engine |
@@ -533,7 +212,9 @@ The `flowise-masterclass` templates use invalid model names like `gpt-4.1-mini` 
 | `docker-compose.override.private.supabase.yml` | Supabase port bindings for local dev |
 | `dashboard/lib/services.ts` | Shared service URL config (reads `NEXT_PUBLIC_*_URL` env vars) |
 | `Caddyfile` | Reverse proxy routing with auto-TLS |
-| `n8n_pipe.py` | Open WebUI to n8n integration bridge |
+| `n8n_pipe.py` | Optional Open WebUI pipe that sends a chat to an n8n webhook workflow |
+| `n8n_mcp.py` | Starts n8n-mcp and connects it to n8n, Open WebUI and Claude Code |
+| `n8n-mcp/Dockerfile` | n8n MCP server image (pinned upstream version) |
 | `env.example` | Environment template (copy to `.env`) |
 
 ## Directory Structure
@@ -555,9 +236,8 @@ CBass/
 ├── supabase/               # Auto-cloned on first run
 ├── n8n/backup/             # Pre-built RAG workflows
 ├── n8n-tool-workflows/     # Additional workflow imports
-├── flowise/                # Flowise tools & chatflows
-├── mcp/                    # Local MCP servers
-│   └── flowise-enhanced/   # Flowise validation/wrapping MCP
+├── n8n_mcp.py              # Starts n8n-mcp, connects it to n8n, Open WebUI, Claude Code
+├── n8n-mcp/                # Dockerfile for the n8n MCP server
 ├── searxng/                # SearXNG config (generated)
 └── .claude/                # Claude Code config
     ├── agents/            # LSP-aware agents
@@ -591,7 +271,10 @@ python start_services.py --profile gpu-nvidia --environment public
 ## User Flow
 
 ```
-Open WebUI (:8080) → n8n_pipe.py → n8n webhook (:5678)
+Open WebUI (:8080) → n8n-mcp (:3001) → n8n API (:5678)     build and run workflows from chat
+Claude Code        → n8n-mcp (:3001) → n8n API (:5678)     same tools, plus the n8n skills
+
+Open WebUI (:8080) → n8n_pipe.py → n8n webhook (:5678)     optional: chat with one workflow
                                         ↓
                     ┌───────────────────┼───────────────────┐
                     ↓                   ↓                   ↓
@@ -603,7 +286,7 @@ Open WebUI (:8080) → n8n_pipe.py → n8n webhook (:5678)
 
 ### Environment Variables (in `.env`)
 - **Required**: `N8N_ENCRYPTION_KEY`, `POSTGRES_PASSWORD`, `JWT_SECRET`, `ANON_KEY`, `SERVICE_ROLE_KEY`
-- **Hostnames**: `N8N_HOSTNAME`, `WEBUI_HOSTNAME`, `FLOWISE_HOSTNAME`, `DASHBOARD_HOSTNAME`, `KALI_HOSTNAME`, etc.
+- **Hostnames**: `N8N_HOSTNAME`, `WEBUI_HOSTNAME`, `DASHBOARD_HOSTNAME`, `KALI_HOSTNAME`, etc.
 - **Dashboard**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (runtime), plus `NEXT_PUBLIC_*_URL` service URLs (build-time, set in compose overrides)
 - **Kali**: `KALI_VNC_PW` (VNC password for Kali desktop, login user is `kasm_user`)
 - **Langfuse**: `CLICKHOUSE_PASSWORD`, `MINIO_ROOT_PASSWORD`
@@ -650,12 +333,6 @@ Host cbass
 - `V1_Local_RAG_AI_Agent.json` - Basic RAG with local LLM
 - `V2_Local_Supabase_RAG_AI_Agent.json` - RAG using Supabase vectors
 - `V3_Local_Agentic_RAG_AI_Agent.json` - Advanced agentic RAG
-
-### Flowise Tools
-- Google Docs creation
-- Postgres queries
-- Slack integration
-- Web search
 
 ## Common Tasks
 

@@ -74,7 +74,7 @@ With `--open-dashboard`, your browser opens `http://localhost:3002` automaticall
 |---------|-----|
 | n8n | http://localhost:5678 |
 | Open WebUI | http://localhost:8080 |
-| Flowise | http://localhost:3001 |
+| n8n-mcp (MCP endpoint for Claude Code) | http://127.0.0.1:3001/mcp |
 | Supabase | http://localhost:18000 |
 | Neo4j | http://localhost:7474 |
 
@@ -90,7 +90,7 @@ After startup, you have:
 
 - **n8n** - Build AI workflows and automations
 - **Open WebUI** - Chat with local AI models
-- **Flowise** - Visual AI agent builder
+- **n8n-mcp** - MCP server that lets Claude Code and Open WebUI build n8n workflows
 - **Ollama** - Local LLM inference (models auto-downloaded)
 - **Supabase** - Database with vector search
 - **Qdrant** - Vector database for RAG

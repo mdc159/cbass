@@ -19,6 +19,8 @@ import platform
 import sys
 import webbrowser
 
+import n8n_mcp
+
 # Official Supabase tag used for fresh sparse clones of supabase/docker.
 # Existing checkouts are left at whatever version they hold.
 SUPABASE_REF = "self-hosted/v0.8.5"
@@ -68,7 +70,7 @@ def preflight_checks(env_file):
         5678: "n8n",
         8080: "Open WebUI",
         3000: "Langfuse",
-        3001: "Flowise",
+        3001: "n8n-mcp",
     }
     try:
         import socket
@@ -139,6 +141,7 @@ def start_stack(profile, environment, env_file, wait_timeout):
     run_command([*wait_cmd, "minio"])
     print("Starting the remaining local AI services...", flush=True)
     run_command([*cmd, "up", "-d"])
+    return cmd
 
 def generate_searxng_secret_key():
     """Generate a secret key for SearXNG based on the current platform."""
@@ -309,7 +312,15 @@ def main():
     generate_searxng_secret_key()
     check_and_fix_docker_compose_for_searxng()
 
-    start_stack(args.profile, args.environment, env_file, args.wait_timeout)
+    # n8n-mcp needs its bearer token in the env file before Compose starts it.
+    n8n_mcp.ensure_token(env_file)
+
+    compose_cmd = start_stack(args.profile, args.environment, env_file, args.wait_timeout)
+
+    # Private mode publishes n8n and Open WebUI on localhost, which the
+    # connection steps (n8n API key, Open WebUI tool server, .mcp.json) use.
+    if args.environment == "private":
+        n8n_mcp.connect(env_file, compose_cmd)
 
     if args.open_dashboard:
         print(f"Opening dashboard: {args.dashboard_url}")

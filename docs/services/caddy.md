@@ -13,8 +13,8 @@ Internet → :443 (Caddy) → Internal Services
                 ↓
          ┌──────┼──────────┬──────────┐
          ↓      ↓          ↓          ↓
-       n8n   flowise   open-webui   ...
-      :5678   :3001      :8080
+       n8n    neo4j    open-webui   ...
+      :5678   :7474      :8080
 ```
 
 ## How It Works
@@ -34,17 +34,16 @@ The `Caddyfile` defines routing:
     reverse_proxy n8n:5678
 }
 
-{$FLOWISE_HOSTNAME} {
-    reverse_proxy flowise:3001
-    request_body {
-        max_size 50MB
-    }
-}
-
 {$WEBUI_HOSTNAME} {
     reverse_proxy open-webui:8080
 }
+
+{$LANGFUSE_HOSTNAME} {
+    reverse_proxy langfuse-web:3000
+}
 ```
+
+n8n-mcp has no Caddy route and no public subdomain; clients reach it on the Docker network or the private-mode loopback port (see [n8n-mcp](./n8n-mcp.md)).
 
 ## Adding a New Service
 
@@ -137,17 +136,17 @@ LETSENCRYPT_EMAIL=your@email.com
 DASHBOARD_HOSTNAME=cbass.space
 N8N_HOSTNAME=n8n.cbass.space
 WEBUI_HOSTNAME=openwebui.cbass.space
-FLOWISE_HOSTNAME=flowise.cbass.space
+LANGFUSE_HOSTNAME=langfuse.cbass.space
 # ... etc
 ```
 
 ## File Upload Limits
 
-Some services need larger upload limits:
+A service that accepts large uploads needs a larger request body limit. The checked-in `Caddyfile` sets none; add one per route when required:
 
 ```caddyfile
-{$FLOWISE_HOSTNAME} {
-    reverse_proxy flowise:3001
+{$NEW_SERVICE_HOSTNAME} {
+    reverse_proxy service-container:port
     request_body {
         max_size 50MB
     }
@@ -165,7 +164,8 @@ Caddy automatically handles WebSocket upgrades for:
 
 In `private` mode, Caddy is not used - services expose ports directly:
 - n8n: http://localhost:5678
-- Flowise: http://localhost:3001
+- Open WebUI: http://localhost:8080
+- n8n-mcp: http://127.0.0.1:3001/mcp (MCP endpoint, bearer token)
 - etc.
 
 ## Certificate Storage

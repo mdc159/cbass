@@ -5,7 +5,7 @@
 - [Caddy](https://caddyserver.com/docs/) — reverse proxy, routing, and automatic HTTPS.
 - [n8n](https://docs.n8n.io/) — workflows, nodes, webhooks, and credentials.
 - [Open WebUI](https://docs.openwebui.com/) — chat UI and Python functions.
-- [Flowise](https://docs.flowiseai.com/) — chatflows, custom tools, and APIs.
+- [n8n-mcp](https://github.com/czlonkowski/n8n-mcp) — MCP server that exposes n8n node documentation and workflow management to AI clients.
 - [Ollama](https://docs.ollama.com/) — local inference, models, embeddings, and API.
 - [Supabase](https://supabase.com/docs/) — self-hosted database, authentication, storage, and JavaScript client.
 - [PostgreSQL](https://www.postgresql.org/docs/) — relational database and SQL reference.

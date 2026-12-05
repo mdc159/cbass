@@ -73,7 +73,7 @@ After startup completes:
 | Dashboard | http://localhost:3002 | Supabase auth |
 | n8n | http://localhost:5678 | Create account on first visit |
 | Open WebUI | http://localhost:8080 | Create account on first visit |
-| Flowise | http://localhost:3001 | `FLOWISE_USERNAME` / `FLOWISE_PASSWORD` from `.env` |
+| n8n-mcp | http://127.0.0.1:3001/mcp | MCP endpoint, not a web page; bearer token `N8N_MCP_AUTH_TOKEN` from the env file |
 | Supabase Studio | http://localhost:18000 | `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD` from `.env` |
 | Neo4j Browser | http://localhost:7474 | Username must be `neo4j`, password from `NEO4J_AUTH` |
 | Langfuse | http://localhost:3000 | `LANGFUSE_INIT_USER_EMAIL` / `LANGFUSE_INIT_USER_PASSWORD` (first run only) |
@@ -212,6 +212,6 @@ docker exec -it ollama ollama list
 | Resource | Path |
 |----------|------|
 | n8n workflows | `./n8n/backup/workflows/` |
-| Flowise tools | `./flowise/` |
+| n8n-mcp image build and setup script | `./n8n-mcp/`, `./n8n_mcp.py` |
 | Shared files (n8n) | `./shared/` → `/data/shared` in container |
 | Docker volumes | `/var/lib/docker/volumes/localai_*` |

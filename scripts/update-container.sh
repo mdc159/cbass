@@ -4,7 +4,7 @@ set -euo pipefail
 # Update a specific container by pulling latest image and recreating
 
 CONTAINER=$1
-VALID_CONTAINERS="open-webui n8n flowise langfuse-web"
+VALID_CONTAINERS="open-webui n8n langfuse-web"
 
 if [[ ! " $VALID_CONTAINERS " =~ " $CONTAINER " ]]; then
     echo "ERROR: Invalid container. Valid options: $VALID_CONTAINERS"

@@ -2,9 +2,9 @@ services:
   caddy:
     ports: !reset []
 
-  flowise:
+  n8n-mcp:
     ports:
-      - 127.0.0.1:3001:3001
+      - 127.0.0.1:3001:3000
 
   open-webui:
     ports:
@@ -78,7 +78,6 @@ services:
       args:
         NEXT_PUBLIC_N8N_URL: https://cbass.tailfedd3b.ts.net:10001
         NEXT_PUBLIC_OPENWEBUI_URL: https://cbass.tailfedd3b.ts.net:10002
-        NEXT_PUBLIC_FLOWISE_URL: https://cbass.tailfedd3b.ts.net:10003
         NEXT_PUBLIC_SUPABASE_STUDIO_URL: https://cbass.tailfedd3b.ts.net:10004
         NEXT_PUBLIC_LANGFUSE_URL: https://cbass.tailfedd3b.ts.net:10005
         NEXT_PUBLIC_SEARXNG_URL: https://cbass.tailfedd3b.ts.net:10006
@@ -117,9 +116,9 @@ services:
       - CBASS_ADMIN_USER=${CBASS_ADMIN_USER}
       - CBASS_PASSWORD=${CBASS_PASSWORD}
       - CBASS_N8N_PASSWORD=${CBASS_N8N_PASSWORD}
-      - CBASS_FLOWISE_PASSWORD=${CBASS_FLOWISE_PASSWORD}
       - CBASS_STUDIO_BASIC=${CBASS_STUDIO_BASIC}
       - CBASS_KALI_BASIC=${CBASS_KALI_BASIC}
     ports:
-      - 127.0.0.1:11001-11005:11001-11005
+      - 127.0.0.1:11001-11002:11001-11002
+      - 127.0.0.1:11004-11005:11004-11005
       - 127.0.0.1:11007-11009:11007-11009

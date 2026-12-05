@@ -10,7 +10,7 @@
 
 ## Key Services (Quick List)
 
-- n8n, Open WebUI, Flowise, Ollama
+- n8n, n8n-mcp, Open WebUI, Ollama
 - Supabase (Postgres + pgvector), Qdrant, Neo4j
 - Langfuse, SearXNG, Caddy
 

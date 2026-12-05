@@ -4,7 +4,7 @@
 
 ## Overview
 
-Ollama runs large language models locally. It provides the inference backend for Open WebUI, n8n, and Flowise, enabling AI capabilities without external API calls.
+Ollama runs large language models locally. It provides the inference backend for Open WebUI and n8n, enabling AI capabilities without external API calls.
 
 ## Quick Access
 
@@ -72,7 +72,6 @@ docker exec -it ollama ollama show llama3.1
 |---------|---------------|
 | Open WebUI | Automatic (same Docker network) |
 | n8n | Credential: Host `ollama`, Port `11434` |
-| Flowise | Base URL: `http://ollama:11434` |
 
 ## GPU Configuration
 

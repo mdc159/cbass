@@ -32,7 +32,7 @@ Update docs when you change:
 - **Caddyfile** → routing, subdomains, TLS, or body size limits.
 - **start_services.py** → deployment or startup steps.
 - **env.example** → required/optional environment variables.
-- **Service-specific files** (e.g., `n8n_pipe.py`, `flowise/`) → corresponding service page.
+- **Service-specific files** (e.g., `n8n_pipe.py`, `n8n_mcp.py`, `n8n-mcp/`) → corresponding service page.
 
 ## Content Standards
 

@@ -13,7 +13,7 @@ Read only the docs whose conditions match the task in hand. Do not read everythi
 - CLAUDE.md
   - Conditions:
     - When checking repo constraints, educational goals, or environment conventions
-    - When looking up known n8n or Flowise MCP limitations
+    - When looking up known n8n MCP limitations
 
 - AGENTS.md
   - Conditions:
@@ -171,7 +171,7 @@ Read only the docs whose conditions match the task in hand. Do not read everythi
   - Conditions:
     - When selecting an Ollama model for the VPS or estimating hardware and memory needs
 
-- docs/n8n-mcp-credential-tools.md
+- docs/archive/n8n-mcp-credential-tools.md
   - Conditions:
     - When changing the n8n MCP fork's credential tooling or checking public API limitations
 
@@ -207,14 +207,6 @@ Read only the docs whose conditions match the task in hand. Do not read everythi
   - Conditions:
     - When configuring reverse proxy routes, domain TLS, or upload limits
 
-- docs/services/flowise-enhanced-mcp.md
-  - Conditions:
-    - When using or changing MCP chatflow construction, validation, wrapping, or import tools
-
-- docs/services/flowise.md
-  - Conditions:
-    - When setting up Flowise, importing chatflows, or configuring models and custom tools
-
 - docs/services/kali.md
   - Conditions:
     - When configuring authorized browser desktop access or troubleshooting its connectivity
@@ -226,6 +218,10 @@ Read only the docs whose conditions match the task in hand. Do not read everythi
 - docs/services/n8n.md
   - Conditions:
     - When configuring n8n, webhooks, workflow imports, or database credentials
+
+- docs/services/n8n-mcp.md
+  - Conditions:
+    - When connecting Claude Code or Open WebUI to n8n over MCP, or changing the n8n-mcp container, token, or API key setup
 
 - docs/services/neo4j.md
   - Conditions:
@@ -291,10 +287,6 @@ Read only the docs whose conditions match the task in hand. Do not read everythi
   - Conditions:
     - When reconstructing earlier Donna setup decisions rather than treating the transcript as live configuration
 
-- flowise/README.md
-  - Conditions:
-    - When choosing or importing bundled Flowise tools and chatflow exports
-
 - issues/n8n-mcp-issues.md
   - Conditions:
     - When tracing recorded n8n MCP node discovery, configuration, or credential limitations
@@ -303,17 +295,9 @@ Read only the docs whose conditions match the task in hand. Do not read everythi
   - Conditions:
     - When checking redistribution, modification, or attribution terms for CBass
 
-- mcp/flowise-enhanced/README.md
-  - Conditions:
-    - When installing the local Flowise MCP server or using its tool catalog and validation
-
 - n8n-tool-workflows/UI Designer n8n.md
   - Conditions:
     - When revisiting the proposed planner, generator, and builder roles in the UI design pipeline
-
-- references/FLOWISE_BEST_PRACTICES.md
-  - Conditions:
-    - When comparing Flowise node, memory, RAG, and production patterns against the curated upstream examples
 
 - .claude/agents/codebase-analyst.md
   - Conditions:
@@ -373,7 +357,7 @@ Read only the docs whose conditions match the task in hand. Do not read everythi
 
 - .claude/memory/decisions.md
   - Conditions:
-    - When checking recorded design rationale, such as Flowise volume persistence
+    - When checking recorded design rationale from earlier Claude sessions
 
 - .claude/memory/project-context.md
   - Conditions:
@@ -415,251 +399,248 @@ Read only the docs whose conditions match the task in hand. Do not read everythi
   - Conditions:
     - When diagnosing or verifying types with LSP
 
-- .claude/skills/n8n-expression-syntax-v1.0.0/COMMON_MISTAKES.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-expression-syntax/COMMON_MISTAKES.md
   - Conditions:
     - When diagnosing malformed expressions or unexpected n8n variable scope using the standalone Claude skill
 
-- .claude/skills/n8n-expression-syntax-v1.0.0/EXAMPLES.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-expression-syntax/EXAMPLES.md
   - Conditions:
     - When looking up expression examples for item data, webhooks, or transformations using the standalone Claude skill
 
-- .claude/skills/n8n-expression-syntax-v1.0.0/README.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-expression-syntax/README.md
   - Conditions:
     - When choosing a reference for n8n expressions and variable access using the standalone Claude skill
 
-- .claude/skills/n8n-expression-syntax-v1.0.0/SKILL.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-expression-syntax/SKILL.md
   - Conditions:
     - When writing or debugging expressions for n8n node parameters using the standalone Claude skill
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/LICENSE
+- .claude/skills/n8n-mcp-skills/LICENSE
   - Conditions:
     - When checking redistribution terms for the bundled n8n MCP skills
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/README.md
+- .claude/skills/n8n-mcp-skills/README.md
   - Conditions:
     - When maintaining the bundled n8n skills plugin or choosing an included skill
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-code-javascript/BUILTIN_FUNCTIONS.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-code-javascript/BUILTIN_FUNCTIONS.md
   - Conditions:
     - When looking up n8n JavaScript helpers in a Code node
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-code-javascript/COMMON_PATTERNS.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-code-javascript/COMMON_PATTERNS.md
   - Conditions:
     - When choosing a JavaScript transformation pattern for Code-node items
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-code-javascript/DATA_ACCESS.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-code-javascript/DATA_ACCESS.md
   - Conditions:
     - When reading input items or data from other nodes in JavaScript
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-code-javascript/ERROR_PATTERNS.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-code-javascript/ERROR_PATTERNS.md
   - Conditions:
     - When diagnosing JavaScript Code-node runtime or item-shape errors
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-code-javascript/README.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-code-javascript/README.md
   - Conditions:
     - When choosing the bundled n8n JavaScript Code-node reference for a scripting task
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-code-javascript/SKILL.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-code-javascript/SKILL.md
   - Conditions:
     - When writing or reviewing JavaScript in an n8n Code node
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-code-python/COMMON_PATTERNS.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-code-python/COMMON_PATTERNS.md
   - Conditions:
     - When choosing a Python pattern for transforming or filtering workflow items
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-code-python/DATA_ACCESS.md
   - Conditions:
     - When reading input or upstream items in an n8n Python Code node
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-code-python/ERROR_PATTERNS.md
   - Conditions:
     - When diagnosing Python Code-node runtime or data-shape errors
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-code-python/README.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-code-python/README.md
   - Conditions:
     - When choosing the bundled Python Code-node reference for a scripting task
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-code-python/SKILL.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-code-python/SKILL.md
   - Conditions:
     - When writing or reviewing Python in an n8n Code node
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-code-python/STANDARD_LIBRARY.md
   - Conditions:
     - When checking which standard-library utilities are available to an n8n Python node
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-expression-syntax/COMMON_MISTAKES.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-expression-syntax/COMMON_MISTAKES.md
   - Conditions:
     - When diagnosing malformed expressions or unexpected n8n variable scope
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-expression-syntax/EXAMPLES.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-expression-syntax/EXAMPLES.md
   - Conditions:
     - When looking up expression examples for item data, webhooks, or transformations
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-expression-syntax/README.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-expression-syntax/README.md
   - Conditions:
     - When choosing a reference for n8n expressions and variable access
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-expression-syntax/SKILL.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-expression-syntax/SKILL.md
   - Conditions:
     - When writing or debugging expressions for n8n node parameters
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-mcp-tools-expert/README.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-mcp-tools-expert/README.md
   - Conditions:
     - When choosing a reference for n8n MCP search, validation, or workflow operations
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-mcp-tools-expert/SEARCH_GUIDE.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-mcp-tools-expert/SEARCH_GUIDE.md
   - Conditions:
     - When searching the n8n node catalog and retrieving node details
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-mcp-tools-expert/SKILL.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-mcp-tools-expert/SKILL.md
   - Conditions:
     - When selecting the appropriate n8n MCP tool for a workflow task
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-mcp-tools-expert/VALIDATION_GUIDE.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-mcp-tools-expert/VALIDATION_GUIDE.md
   - Conditions:
     - When using MCP validation tools to check node or workflow configuration
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-mcp-tools-expert/WORKFLOW_GUIDE.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-mcp-tools-expert/WORKFLOW_GUIDE.md
   - Conditions:
     - When creating or editing n8n workflows through MCP tools
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-node-configuration/DEPENDENCIES.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-node-configuration/DEPENDENCIES.md
   - Conditions:
     - When resolving conditionally visible n8n node parameters and their dependencies
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-node-configuration/OPERATION_PATTERNS.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-node-configuration/OPERATION_PATTERNS.md
   - Conditions:
     - When matching an n8n node's resource and operation to its required configuration
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-node-configuration/README.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-node-configuration/README.md
   - Conditions:
     - When choosing an n8n node configuration reference
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-node-configuration/SKILL.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-node-configuration/SKILL.md
   - Conditions:
     - When determining required fields for an n8n node and operation
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-validation-expert/ERROR_CATALOG.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-validation-expert/ERROR_CATALOG.md
   - Conditions:
     - When looking up a specific n8n validation error or warning code
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-validation-expert/FALSE_POSITIVES.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-validation-expert/FALSE_POSITIVES.md
   - Conditions:
     - When checking whether an n8n validation finding is a known false positive
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-validation-expert/README.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-validation-expert/README.md
   - Conditions:
     - When choosing a reference for n8n validation results
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-validation-expert/SKILL.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-validation-expert/SKILL.md
   - Conditions:
     - When interpreting and resolving n8n validation findings
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-workflow-patterns/ai_agent_workflow.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-workflow-patterns/ai_agent_workflow.md
   - Conditions:
     - When designing an n8n AI agent workflow with models, tools, or memory
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-workflow-patterns/database_operations.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-workflow-patterns/database_operations.md
   - Conditions:
     - When designing an n8n workflow that reads or writes a database
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-workflow-patterns/http_api_integration.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-workflow-patterns/http_api_integration.md
   - Conditions:
     - When designing n8n HTTP requests, authentication, or API pagination
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-workflow-patterns/README.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-workflow-patterns/README.md
   - Conditions:
     - When choosing an n8n workflow pattern for a new automation
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-workflow-patterns/scheduled_tasks.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-workflow-patterns/scheduled_tasks.md
   - Conditions:
     - When designing an n8n workflow triggered on a fixed schedule
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-workflow-patterns/SKILL.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-workflow-patterns/SKILL.md
   - Conditions:
     - When designing the structure of an n8n workflow before configuring nodes
 
-- .claude/skills/n8n-mcp-skills-v1.0.0/skills/n8n-workflow-patterns/webhook_processing.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-workflow-patterns/webhook_processing.md
   - Conditions:
     - When designing webhook intake, validation, and responses in n8n
 
-- .claude/skills/n8n-mcp-tools-expert-v1.0.0/README.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-mcp-tools-expert/README.md
   - Conditions:
     - When choosing a reference for n8n MCP search, validation, or workflow operations using the standalone Claude skill
 
-- .claude/skills/n8n-mcp-tools-expert-v1.0.0/SEARCH_GUIDE.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-mcp-tools-expert/SEARCH_GUIDE.md
   - Conditions:
     - When searching the n8n node catalog and retrieving node details using the standalone Claude skill
 
-- .claude/skills/n8n-mcp-tools-expert-v1.0.0/SKILL.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-mcp-tools-expert/SKILL.md
   - Conditions:
     - When selecting the appropriate n8n MCP tool for a workflow task using the standalone Claude skill
 
-- .claude/skills/n8n-mcp-tools-expert-v1.0.0/VALIDATION_GUIDE.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-mcp-tools-expert/VALIDATION_GUIDE.md
   - Conditions:
     - When using MCP validation tools to check node or workflow configuration using the standalone Claude skill
 
-- .claude/skills/n8n-mcp-tools-expert-v1.0.0/WORKFLOW_GUIDE.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-mcp-tools-expert/WORKFLOW_GUIDE.md
   - Conditions:
     - When creating or editing n8n workflows through MCP tools using the standalone Claude skill
 
-- .claude/skills/n8n-node-configuration-v1.0.0/DEPENDENCIES.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-node-configuration/DEPENDENCIES.md
   - Conditions:
     - When resolving conditionally visible n8n node parameters and their dependencies using the standalone Claude skill
 
-- .claude/skills/n8n-node-configuration-v1.0.0/OPERATION_PATTERNS.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-node-configuration/OPERATION_PATTERNS.md
   - Conditions:
     - When matching an n8n node's resource and operation to its required configuration using the standalone Claude skill
 
-- .claude/skills/n8n-node-configuration-v1.0.0/README.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-node-configuration/README.md
   - Conditions:
     - When choosing an n8n node configuration reference using the standalone Claude skill
 
-- .claude/skills/n8n-node-configuration-v1.0.0/SKILL.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-node-configuration/SKILL.md
   - Conditions:
     - When determining required fields for an n8n node and operation using the standalone Claude skill
 
-- .claude/skills/n8n-validation-expert-v1.0.0/ERROR_CATALOG.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-validation-expert/ERROR_CATALOG.md
   - Conditions:
     - When looking up a specific n8n validation error or warning code using the standalone Claude skill
 
-- .claude/skills/n8n-validation-expert-v1.0.0/FALSE_POSITIVES.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-validation-expert/FALSE_POSITIVES.md
   - Conditions:
     - When checking whether an n8n validation finding is a known false positive using the standalone Claude skill
 
-- .claude/skills/n8n-validation-expert-v1.0.0/README.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-validation-expert/README.md
   - Conditions:
     - When choosing a reference for n8n validation results using the standalone Claude skill
 
-- .claude/skills/n8n-validation-expert-v1.0.0/SKILL.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-validation-expert/SKILL.md
   - Conditions:
     - When interpreting and resolving n8n validation findings using the standalone Claude skill
 
-- .claude/skills/n8n-workflow-patterns-v1.0.0/ai_agent_workflow.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-workflow-patterns/ai_agent_workflow.md
   - Conditions:
     - When designing an n8n AI agent workflow with models, tools, or memory using the standalone Claude skill
 
-- .claude/skills/n8n-workflow-patterns-v1.0.0/database_operations.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-workflow-patterns/database_operations.md
   - Conditions:
     - When designing an n8n workflow that reads or writes a database using the standalone Claude skill
 
-- .claude/skills/n8n-workflow-patterns-v1.0.0/http_api_integration.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-workflow-patterns/http_api_integration.md
   - Conditions:
     - When designing n8n HTTP requests, authentication, or API pagination using the standalone Claude skill
 
-- .claude/skills/n8n-workflow-patterns-v1.0.0/README.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-workflow-patterns/README.md
   - Conditions:
     - When choosing an n8n workflow pattern for a new automation using the standalone Claude skill
 
-- .claude/skills/n8n-workflow-patterns-v1.0.0/scheduled_tasks.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-workflow-patterns/scheduled_tasks.md
   - Conditions:
     - When designing an n8n workflow triggered on a fixed schedule using the standalone Claude skill
 
-- .claude/skills/n8n-workflow-patterns-v1.0.0/SKILL.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-workflow-patterns/SKILL.md
   - Conditions:
     - When designing the structure of an n8n workflow before configuring nodes using the standalone Claude skill
 
-- .claude/skills/n8n-workflow-patterns-v1.0.0/webhook_processing.md
+- .claude/skills/n8n-mcp-skills/skills/n8n-workflow-patterns/webhook_processing.md
   - Conditions:
     - When designing webhook intake, validation, and responses in n8n using the standalone Claude skill
 

@@ -15,7 +15,7 @@ $ErrorActionPreference = "Stop"
 
 # Find skills directory
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$skillsPath = Join-Path $scriptDir "n8n-mcp-skills-v1.0.0\skills"
+$skillsPath = Join-Path $scriptDir "n8n-mcp-skills\skills"
 
 if (-not (Test-Path $skillsPath)) {
     Write-Error "Skills directory not found at: $skillsPath"

@@ -14,7 +14,6 @@ Quickly bring a fresh Claude agent up to speed on the CBass self-hosted AI stack
 ```
 /onboard           # Full project context
 /onboard n8n       # Focus on n8n workflows and automation
-/onboard flowise   # Focus on Flowise chatflows and agents
 /onboard deploy    # Focus on deployment and operations
 /onboard data      # Focus on data layer (Supabase, Qdrant, Neo4j)
 ```
@@ -36,7 +35,7 @@ Internet → Caddy (:443) → Internal Services
 │ Core               │ Data Layer        │ Utilities       │
 ├────────────────────┼───────────────────┼─────────────────┤
 │ n8n (:5678)        │ Supabase (:8000)  │ Langfuse (:3000)│
-│ Flowise (:3001)    │ Qdrant (:6333)    │ SearXNG (:8081) │
+│ n8n-mcp (:3001)    │ Qdrant (:6333)    │ SearXNG (:8081) │
 │ Open WebUI (:8080) │ Neo4j (:7474)     │ Kali (:6901)    │
 │ Ollama (:11434)    │ PostgreSQL (:5432)│ Caddy (:80/443) │
 └────────────────────┴───────────────────┴─────────────────┘
@@ -74,23 +73,15 @@ Read these files:
 - `docs/services/n8n.md` - n8n service documentation
 - `n8n/backup/workflows/` - Pre-built RAG workflows
 - `n8n_pipe.py` - Open WebUI integration
+- `docs/services/n8n-mcp.md` - n8n-mcp service documentation
+- `n8n_mcp.py` - n8n-mcp setup (token, n8n API key, Open WebUI and `.mcp.json` registration)
+- `.claude/skills/n8n-mcp-skills/` - Vendored n8n skills
 
 Key concepts:
 - Webhook triggers for external integration
 - Credential configuration (use container names: `ollama`, `db`, `qdrant`)
 - Known credential IDs in CLAUDE.md
-
-### Flowise Focus (`/onboard flowise`)
-
-Read these files:
-- `docs/services/flowise.md` - Flowise service documentation
-- `flowise/` - Pre-built tools and chatflows
-- `wrap_flowise.ps1` - Import format converter
-
-Key concepts:
-- ExportData format vs raw workflow format
-- Settings > Load Data for reliable imports
-- Named volume for data persistence
+- n8n-mcp serves MCP at `http://127.0.0.1:3001/mcp` in private mode (bearer token); it has no public subdomain
 
 ### Deployment Focus (`/onboard deploy`)
 
@@ -146,7 +137,7 @@ docker compose -p localai logs -f <service-name>
 |---------|-----|
 | n8n | http://localhost:5678 |
 | Open WebUI | http://localhost:8080 |
-| Flowise | http://localhost:3001 |
+| n8n-mcp (MCP endpoint) | http://127.0.0.1:3001/mcp |
 | Supabase | http://localhost:8000 |
 | Neo4j | http://localhost:7474 |
 

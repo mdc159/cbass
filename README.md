@@ -12,7 +12,7 @@
 - **Open WebUI** - ChatGPT-style interface for local LLMs
 - **Supabase** - PostgreSQL database with pgvector for embeddings
 - **Ollama** - Local LLM inference (Llama, Qwen, etc.)
-- **Flowise** - No-code AI agent builder
+- **n8n-mcp** - MCP server that lets Claude Code and Open WebUI build and operate n8n workflows
 - **Qdrant** - High-performance vector database
 - **Neo4j** - Knowledge graph database
 - **Langfuse** - LLM observability and tracing
@@ -37,11 +37,11 @@ graph TB
     subgraph Frontend Layer
         Dashboard[Dashboard :3000]
         OpenWebUI[Open WebUI :8080]
-        Flowise[Flowise :3001]
     end
 
     subgraph Workflow & AI Layer
         N8N[n8n :5678]
+        N8NMCP[n8n-mcp :3000]
         Ollama[Ollama :11434]
         Langfuse[Langfuse :3000]
     end
@@ -62,7 +62,6 @@ graph TB
     Caddy --> Dashboard
     Caddy --> OpenWebUI
     Caddy --> N8N
-    Caddy --> Flowise
     Caddy --> Supabase
     Caddy --> Langfuse
     Caddy --> Neo4j
@@ -74,8 +73,8 @@ graph TB
     N8N --> Supabase
     N8N --> Qdrant
     N8N --> Neo4j
-    Flowise --> Ollama
-    Flowise --> Supabase
+    OpenWebUI --> N8NMCP
+    N8NMCP --> N8N
 ```
 
 ---
@@ -119,7 +118,7 @@ sequenceDiagram
 | **Dashboard** | dashboard | 3000 | Next.js AI Command Center |
 | **n8n** | n8n | 5678 | Workflow automation & AI agents |
 | **Open WebUI** | open-webui | 8080 | Chat interface for LLMs |
-| **Flowise** | flowise | 3001 | Visual no-code AI builder |
+| **n8n-mcp** | n8n-mcp | 3000 | MCP server for building and operating n8n workflows |
 | **Ollama** | ollama | 11434 | Local LLM inference |
 
 ### Data Layer
@@ -170,8 +169,8 @@ sequenceDiagram
 |------|---------|----------|-------|
 | 80 | Caddy | HTTP | Redirects to 443 |
 | 443 | Caddy | HTTPS | Main entry point |
-| 3000 | Dashboard / Langfuse / Studio | HTTP | Multiple services share port internally |
-| 3001 | Flowise | HTTP | Visual AI builder |
+| 3000 | Dashboard / Langfuse / Studio / n8n-mcp | HTTP | Multiple services share port internally |
+| 3001 | n8n-mcp | HTTP | MCP endpoint `http://127.0.0.1:3001/mcp` (host, private mode) |
 | 5432 | PostgreSQL | TCP | Database (`db` container; host session pooler 15432) |
 | 5678 | n8n | HTTP | Workflow engine |
 | 6333 | Qdrant | HTTP | Vector DB REST API |
@@ -200,7 +199,6 @@ sequenceDiagram
 | `www.cbass.space` | (redirect to cbass.space) | - |
 | `n8n.cbass.space` | n8n | 5678 |
 | `openwebui.cbass.space` | open-webui | 8080 |
-| `flowise.cbass.space` | flowise | 3001 |
 | `supabase.cbass.space` | kong (Envoy `api-gw` alias) | 8000 |
 | `langfuse.cbass.space` | langfuse-web | 3000 |
 | `neo4j.cbass.space` | neo4j | 7474 |
@@ -261,7 +259,7 @@ After startup, access services at:
 |---------|-----|
 | n8n | http://localhost:5678 |
 | Open WebUI | http://localhost:8080 |
-| Flowise | http://localhost:3001 |
+| n8n-mcp (MCP endpoint, bearer token) | http://127.0.0.1:3001/mcp |
 | Supabase Studio | http://localhost:18000 |
 | Neo4j Browser | http://localhost:7474 |
 | Langfuse | http://localhost:3000 |
@@ -315,7 +313,6 @@ ENCRYPTION_KEY=             # generate with: openssl rand -hex 32
 # Uncomment and set for production deployment
 N8N_HOSTNAME=n8n.yourdomain.com
 WEBUI_HOSTNAME=openwebui.yourdomain.com
-FLOWISE_HOSTNAME=flowise.yourdomain.com
 SUPABASE_HOSTNAME=supabase.yourdomain.com
 LANGFUSE_HOSTNAME=langfuse.yourdomain.com
 NEO4J_HOSTNAME=neo4j.yourdomain.com
@@ -327,10 +324,6 @@ LETSENCRYPT_EMAIL=your@email.com
 ### Optional Configuration
 
 ```bash
-# Flowise authentication
-FLOWISE_USERNAME=
-FLOWISE_PASSWORD=
-
 # SearXNG workers
 SEARXNG_UWSGI_WORKERS=4
 SEARXNG_UWSGI_THREADS=4
@@ -376,6 +369,7 @@ CBass/
 ├── docker-compose.override.public.yml   # Prod mode (only 80/443)
 ├── Caddyfile                   # Reverse proxy routing
 ├── n8n_pipe.py                 # Open WebUI → n8n bridge
+├── n8n_mcp.py                  # n8n-mcp setup (token, API key, client registration)
 ├── env.example                 # Environment template
 │
 ├── dashboard/                  # Next.js AI Command Center
@@ -392,7 +386,7 @@ CBass/
 │   ├── workflows/
 │   └── credentials/
 │
-├── flowise/                    # Flowise tools & chatflows
+├── n8n-mcp/                    # n8n-mcp image build (Dockerfile)
 ├── neo4j/                      # Neo4j data/logs/plugins
 ├── searxng/                    # SearXNG config (generated)
 ├── supabase/                   # Pinned upstream checkout (self-hosted/v0.8.5)
@@ -482,15 +476,6 @@ Located in `n8n/backup/workflows/`:
 - `V1_Local_RAG_AI_Agent.json` - Basic RAG with local LLM
 - `V2_Local_Supabase_RAG_AI_Agent.json` - RAG using Supabase vectors
 - `V3_Local_Agentic_RAG_AI_Agent.json` - Advanced agentic RAG
-
-### Flowise Tools
-
-Located in `flowise/`:
-
-- Google Docs creation
-- PostgreSQL queries
-- Slack integration
-- Web search tools
 
 ---
 

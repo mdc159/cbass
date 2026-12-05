@@ -72,7 +72,6 @@ MATCH (n) DETACH DELETE n
 | Service | Configuration |
 |---------|---------------|
 | n8n | Neo4j credential: Host `neo4j`, Port `7687` |
-| Flowise | Neo4j node: URL `bolt://neo4j:7687` |
 | Python | `neo4j://neo4j:7687` with driver |
 
 ## Cypher Query Language

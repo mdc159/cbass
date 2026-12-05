@@ -48,7 +48,7 @@ Summarize:
 Read:
 1. **@docs/services/README.md**
 2. **@docs/services/n8n.md**
-3. **@docs/services/flowise.md**
+3. **@docs/services/n8n-mcp.md**
 4. **@docs/services/open-webui.md**
 
 Summarize:

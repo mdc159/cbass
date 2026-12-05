@@ -62,36 +62,35 @@ High CPU/memory may indicate resource exhaustion.
 
 ---
 
-### Flowise
+### n8n-mcp
 
-#### Import Fails Silently
+#### Container Does Not Start
 
-**Symptoms**: File upload appears to work but nothing imports
-
-**Solutions**:
-1. Use Settings > Load Data (not "Load Chatflow" button)
-2. Verify JSON is valid ExportData format
-3. Use wrapper script: `.\wrap_flowise.ps1 -Path "file.json"`
-4. Check browser console for errors
-
-#### Model Not Found
-
-**Symptoms**: "Model not found" errors
+**Symptoms**: `docker compose` stops with a message that `N8N_MCP_AUTH_TOKEN` is required
 
 **Solutions**:
-1. Verify Ollama has the model: `docker exec -it ollama ollama list`
-2. Check model name spelling exactly
-3. Invalid names: `gpt-4.1-mini` → Use `gpt-4o-mini`
+1. Run `python n8n_mcp.py --env-file .env.local` (or `start_services.py`); the script generates the token and stores it in the env file
+2. Pass the same `--env-file` to later `docker compose` commands
 
-#### UI Upload Fails
+#### Workflow Tools Fail
 
-**Symptoms**: File uploads error or timeout
+**Symptoms**: The MCP server answers, but tools that read or change n8n workflows return errors
 
 **Solutions**:
-File size limit or volume permissions. Verify:
-1. `FLOWISE_FILE_SIZE_LIMIT=50mb` in .env
-2. Caddy body limit in Caddyfile
-3. Named volume in docker-compose.yml
+1. Verify the env file holds `N8N_API_KEY`; without sign-in details the script prints the manual step instead of creating the key
+2. Create a key in n8n (Settings > n8n API), add it to the env file as `N8N_API_KEY`, and run `n8n_mcp.py` again
+3. Check logs: `docker compose -p localai logs -f n8n-mcp`
+
+#### Client Cannot Connect
+
+**Symptoms**: Claude Code or Open WebUI does not list the n8n tools
+
+**Solutions**:
+1. Claude Code: use `http://127.0.0.1:3001/mcp` (private mode only) and restart Claude Code after `n8n_mcp.py` writes `.mcp.json`
+2. Open WebUI: use `http://n8n-mcp:3000/mcp` under Admin Settings > External Tools
+3. Both clients present `N8N_MCP_AUTH_TOKEN` as a bearer token
+
+See [n8n-mcp](../services/n8n-mcp.md).
 
 ---
 

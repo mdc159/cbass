@@ -8,7 +8,6 @@ Procedures for protecting and recovering CBass data.
 |-----------|----------|----------|
 | Environment variables | `.env` | Critical |
 | n8n workflows | Docker volume / Export | High |
-| Flowise chatflows | Docker volume / Export | High |
 | PostgreSQL database | Docker volume | High |
 | Qdrant collections | Docker volume | Medium |
 | Neo4j graphs | `neo4j/data/` | Medium |
@@ -27,7 +26,6 @@ Typical volumes:
 - `localai_n8n_data`
 - `localai_postgres_data`
 - `localai_qdrant`
-- `localai_flowise`
 - `localai_ollama`
 - `localai_open-webui`
 
@@ -86,16 +84,6 @@ curl -X POST "http://localhost:5678/api/v1/workflows" \
   -H "Content-Type: application/json" \
   -d @workflow.json
 ```
-
-### Flowise Chatflows
-
-**Export:**
-1. In Flowise: Settings > Export All
-2. Saves ExportData JSON with all chatflows, tools, etc.
-
-**Restore:**
-1. In Flowise: Settings > Load Data
-2. Select ExportData JSON file
 
 ### PostgreSQL (Supabase)
 
@@ -163,6 +151,7 @@ Keep a secure record of:
 - `POSTGRES_PASSWORD` - Database access
 - `JWT_SECRET`, `ANON_KEY`, `SERVICE_ROLE_KEY` - Supabase auth
 - `NEO4J_AUTH` - Neo4j access
+- `N8N_MCP_AUTH_TOKEN`, `N8N_API_KEY` - n8n-mcp bearer token and its n8n API key (`n8n_mcp.py` regenerates either one when it is missing)
 
 ## Automated Backup Script
 
@@ -179,10 +168,6 @@ docker exec db pg_dump -U postgres postgres > $BACKUP_DIR/postgres.sql
 # n8n workflows
 docker run --rm -v localai_n8n_data:/data -v $BACKUP_DIR:/backup \
   alpine tar czf /backup/n8n.tar.gz /data
-
-# Flowise
-docker run --rm -v localai_flowise:/data -v $BACKUP_DIR:/backup \
-  alpine tar czf /backup/flowise.tar.gz /data
 
 # Neo4j
 cp -r /opt/cbass/neo4j/data $BACKUP_DIR/neo4j-data
@@ -238,10 +223,6 @@ Schedule with cron:
    # n8n
    docker run --rm -v localai_n8n_data:/data -v /path/to/backup:/backup \
      alpine tar xzf /backup/n8n.tar.gz -C /
-
-   # Flowise
-   docker run --rm -v localai_flowise:/data -v /path/to/backup:/backup \
-     alpine tar xzf /backup/flowise.tar.gz -C /
 
    # Neo4j
    cp -r /path/to/backup/neo4j-data/* neo4j/data/

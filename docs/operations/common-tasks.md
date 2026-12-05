@@ -216,10 +216,15 @@ cp myfile.txt ./shared/
 1. Copy JSON to `n8n/backup/workflows/`
 2. Or import via UI: n8n > Add workflow > Import from file
 
-### Import Flowise Chatflow
+### Connect n8n-mcp to Claude Code and Open WebUI
 
-1. Convert to ExportData format: `.\wrap_flowise.ps1 -Path "file.json"`
-2. In Flowise: Settings > Load Data > Select file
+`start_services.py` runs this setup on every start. To run it alone against a stack that is already up in private mode:
+
+```bash
+python n8n_mcp.py --env-file .env.local
+```
+
+The script generates `N8N_MCP_AUTH_TOKEN`, creates the n8n API key (`N8N_API_KEY`), starts the `n8n-mcp` container, registers it in Open WebUI (Admin Settings > External Tools), and writes it into `.mcp.json`. Restart Claude Code to load the new entry. See [n8n-mcp](../services/n8n-mcp.md).
 
 ## Network Diagnostics
 

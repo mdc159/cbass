@@ -17,7 +17,7 @@ Services communicate using container names as hostnames:
 | qdrant | http://qdrant:6333 |
 | neo4j | bolt://neo4j:7687 |
 | db | postgresql://db:5432 |
-| flowise | http://flowise:3001 |
+| n8n-mcp | http://n8n-mcp:3000 (MCP endpoint at `/mcp`) |
 | open-webui | http://open-webui:8080 |
 | searxng | http://searxng:8080 |
 | api-gw (Envoy gateway) | http://kong:8000 — `kong` and `envoy` are network aliases of `api-gw`, so `http://api-gw:8000` and `http://envoy:8000` resolve too |
@@ -35,8 +35,7 @@ Services communicate using container names as hostnames:
 
 | Port | Service | Protocol | Purpose |
 |------|---------|----------|---------|
-| 3000 | Dashboard, Langfuse, Studio | HTTP | Multiple services share |
-| 3001 | Flowise | HTTP | AI builder |
+| 3000 | Dashboard, Langfuse, Studio, n8n-mcp | HTTP | Multiple services share |
 | 5432 | PostgreSQL | TCP | Database (`db` container; host session pooler uses 15432) |
 | 5678 | n8n | HTTP | Workflow engine |
 | 6333 | Qdrant | HTTP | Vector DB REST |
@@ -60,7 +59,7 @@ In private mode, services expose loopback ports directly. Supabase defaults to 1
 |---------|-----------|
 | n8n | http://localhost:5678 |
 | Open WebUI | http://localhost:8080 |
-| Flowise | http://localhost:3001 |
+| n8n-mcp (MCP endpoint, bearer token) | http://127.0.0.1:3001/mcp |
 | Supabase | http://localhost:18000 |
 | Supavisor (session) | postgresql://postgres:PASSWORD@localhost:15432/postgres |
 | Supavisor (transaction) | localhost:6543 |
@@ -83,7 +82,6 @@ Caddy routes based on hostname:
 | cbass.space | dashboard | 3000 |
 | n8n.cbass.space | n8n | 5678 |
 | openwebui.cbass.space | open-webui | 8080 |
-| flowise.cbass.space | flowise | 3001 |
 | supabase.cbass.space | kong (Envoy `api-gw` alias) | 8000 |
 | langfuse.cbass.space | langfuse-web | 3000 |
 | neo4j.cbass.space | neo4j | 7474 |
@@ -118,18 +116,21 @@ Port: 7687
 Protocol: bolt
 ```
 
-### Flowise Connections
+### n8n-mcp Connections
 
 ```yaml
-# Ollama
-Base URL: http://ollama:11434
+# From the host (Claude Code, private mode)
+URL: http://127.0.0.1:3001/mcp
+Authorization: Bearer <N8N_MCP_AUTH_TOKEN from the env file>
 
-# Qdrant
-Qdrant URL: http://qdrant:6333
+# From another container (Open WebUI)
+URL: http://n8n-mcp:3000/mcp
 
-# PostgreSQL
-Connection String: postgresql://postgres:PASSWORD@db:5432/postgres
+# n8n-mcp to n8n
+N8N_API_URL: http://n8n:5678
 ```
+
+`n8n_mcp.py` writes both client registrations; see [n8n-mcp](../services/n8n-mcp.md).
 
 ## Firewall Configuration
 

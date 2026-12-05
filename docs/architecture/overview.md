@@ -22,7 +22,7 @@ High-level architecture of the CBass self-hosted AI stack.
 │  Frontend Layer │ │   AI/Workflow   │ │   Data Layer    │
 ├─────────────────┤ ├─────────────────┤ ├─────────────────┤
 │ Dashboard :3000 │ │ n8n :5678       │ │ Supabase :8000  │
-│ Open WebUI:8080 │ │ Flowise :3001   │ │ Qdrant :6333    │
+│ Open WebUI:8080 │ │ n8n-mcp :3000   │ │ Qdrant :6333    │
 │                 │ │ Ollama :11434   │ │ Neo4j :7474     │
 │                 │ │ Langfuse :3000  │ │ PostgreSQL:5432 │
 └─────────────────┘ └─────────────────┘ └─────────────────┘
@@ -49,7 +49,7 @@ High-level architecture of the CBass self-hosted AI stack.
 | Component | Purpose |
 |-----------|---------|
 | **n8n** | Workflow automation, AI agent orchestration |
-| **Flowise** | Visual no-code AI agent builder |
+| **n8n-mcp** | MCP server that lets Claude Code and Open WebUI build and operate n8n workflows |
 | **Ollama** | Local LLM inference engine |
 | **Langfuse** | LLM observability and tracing |
 
@@ -156,7 +156,8 @@ CBass/
 ├── .env                            # Environment variables
 ├── dashboard/                      # Next.js frontend
 ├── n8n/backup/                     # Pre-built workflows
-├── flowise/                        # Chatflows and tools
+├── n8n-mcp/                        # n8n-mcp image build (Dockerfile)
+├── n8n_mcp.py                      # n8n-mcp setup script
 ├── neo4j/                          # Graph database data
 ├── searxng/                        # Search engine config
 └── supabase/                       # Auto-cloned on first run

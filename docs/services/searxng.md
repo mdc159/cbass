@@ -56,10 +56,6 @@ Use HTTP Request node:
 }
 ```
 
-### Flowise Integration
-
-Use SearXNG as a tool in agents for web search capability.
-
 ## Search Categories
 
 | Category | Content |

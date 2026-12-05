@@ -32,7 +32,7 @@ Focus: $ARGUMENTS (if empty, cover the stack at overview level)
 - `services` — Read the relevant page from `docs/services/README.md` and the corresponding Compose service block.
 - `ops` — Read `docs/operations/README.md` and `docs/operations/troubleshooting.md`.
 - `n8n` — Read `docs/services/n8n.md`, `docs/services/open-webui.md`, and `n8n_pipe.py`.
-- `flowise` — Read `flowise/README.md`, `docs/services/flowise.md`, and `docs/services/flowise-enhanced-mcp.md`.
+- `n8n-mcp` — Read `docs/services/n8n-mcp.md`, `n8n_mcp.py`, and `n8n-mcp/Dockerfile`.
 - `data` — Read `docs/services/supabase.md`, `docs/services/qdrant.md`, and `docs/services/neo4j.md`.
 - `ollama` — Read `docs/services/ollama.md` and the Apple Silicon section of `CLAUDE.md`.
 - `dashboard` — Read `docs/DASHBOARD_REFERENCE.md`, `dashboard/lib/services.ts`, and `dashboard/app/api/health/route.ts`.
